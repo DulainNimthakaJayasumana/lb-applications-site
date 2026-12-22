@@ -24,12 +24,28 @@ for (const [method, path] of [['GET', `/applications/${id}`], ['GET', '/applicat
 
 // Reading: only a verified email on the list. The emulator accepts unsigned sign-in tokens.
 const rules = readFileSync(process.env.RULES || 'firestore.rules', 'utf8')
-const emails = rules.match(/teamEmails\(\) \{ return \[([^\]]*)\]/)[1].match(/[^',\s]+@[^',\s]+/g)
+const access = Object.fromEntries([...rules.matchAll(/'([^'\s]+@[^'\s]+)': '([^']+)'/g)].map(m => [m[1], m[2]])), emails = Object.keys(access)
 const token = claims => [{ alg: 'none', typ: 'JWT' }, { iss: 'https://securetoken.google.com/demo-lb', aud: 'demo-lb', sub: 'u', user_id: 'u', iat: 1, exp: 9999999999, ...claims }]
   .map(o => Buffer.from(JSON.stringify(o)).toString('base64url')).join('.') + '.'
 const as = async (claims, path = '/applications', method = 'GET') => (await fetch(host + db + path, { method, headers: { Authorization: 'Bearer ' + token(claims) } })).status
-for (const email of emails) assert.equal(await as({ email, email_verified: true }), 200, `${email} can read`)
-const [email] = emails
+// What the dashboard asks for: one function's applications, or all of them.
+const ask = async (email, fn) => {
+  const r = await fetch(`${host}${db}:runQuery`, { method: 'POST', headers: { Authorization: 'Bearer ' + token({ email, email_verified: true }) }, body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: 'applications' }], ...(fn && { where: { fieldFilter: { field: { fieldPath: 'first_choice' }, op: 'EQUAL', value: { stringValue: fn } } } }) } }) })
+  return r.ok ? (await r.json()).filter(x => x.document).map(x => x.document.fields.first_choice.stringValue) : r.status
+}
+const fns = [...new Set([...Object.values(access).filter(f => f !== 'all'), 'Another function'])], ids = {}
+for (const f of fns) assert.equal(await send(ids[f] = newId(), { ...good, first_choice: f }), 200)
+for (const email of emails) {
+  const all = access[email] === 'all', everything = await ask(email)
+  if (all) assert.ok(fns.every(f => everything.includes(f)), `${email} reads everything`); else assert.equal(everything, 403, `${email} cannot read everything`)
+  for (const f of fns) {
+    const may = all || f === access[email]
+    assert.deepEqual(await ask(email, f), may ? [f] : 403, `${email} asking for ${f}`)
+    assert.equal(await as({ email, email_verified: true }, `/applications/${ids[f]}`), may ? 200 : 403, `${email} opening one for ${f}`)
+  }
+}
+const email = emails.find(e => access[e] === 'all')
 assert.equal(await as({ email: 'x' + email, email_verified: true }), 403, 'another email is refused')
 assert.equal(await as({ email, email_verified: false }), 403, 'an unverified email is refused')
 assert.equal(await as({}), 403, 'no email is refused')
@@ -40,4 +56,4 @@ for (const email of owners) assert.equal(await del({ email, email_verified: fals
 assert.equal((await fetch(`${host + db}/applications/${id}`, { method: 'DELETE' })).status, 403, 'signed out cannot delete')
 for (const email of owners.filter(e => emails.includes(e))) assert.equal(await del({ email, email_verified: true }), 200, `${email} can delete`)
 assert.equal(await as({ email, email_verified: true }, '/other'), 403, 'the team sees nothing else')
-console.log('rules ok,', emails.length, 'team emails,', owners.filter(e => emails.includes(e)).length, 'can delete')
+console.log('rules ok,', emails.length, 'team emails,', emails.filter(e => access[e] === 'all').length, 'read everything,', owners.filter(e => emails.includes(e)).length, 'can delete')

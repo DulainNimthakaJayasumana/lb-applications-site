@@ -24,11 +24,11 @@ Applications arrive in the `applications` collection. The rules stop accepting t
 
 ## The dashboard at /admin
 
-`public/admin.html` shows the applications to the emails in `teamEmails()` in the database rules, after they sign in with Google. In the Firebase console:
+`public/admin.html` shows the applications to the emails in `access()` in the database rules, after they sign in with Google. The LCP, LCVP Marketing and LCVP TM see every application, the other LCVPs only those for their own function. In the Firebase console:
 
 1. **Authentication > Sign-in method**: turn on Google.
 2. **Authentication > Settings > Authorized domains**: add the website's address, without `https://`.
-3. **Firestore Database > Rules**: publish `firestore.rules` with the real emails in `teamEmails()`.
+3. **Firestore Database > Rules**: publish `firestore.rules` with the real emails in `access()`.
 
 The real emails are left out of `firestore.rules` because this repository is public. `firebase deploy` would replace the published rules with this copy and lock the team out, so change rules in the console.
 

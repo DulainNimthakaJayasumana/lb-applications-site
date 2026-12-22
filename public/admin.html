@@ -117,7 +117,7 @@
 // The database checks the signed-in email (see firestore.rules) and refuses everyone else.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
-import { collection, deleteDoc, doc, getDocs, getFirestore, orderBy, query } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
+import { collection, deleteDoc, doc, getDocs, getFirestore, query, where } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
 
 const { firebase, functions, questions, closes, lcp } = window.SITE
 const app = initializeApp({ ...firebase, authDomain: firebase.projectId + '.firebaseapp.com' })
@@ -126,8 +126,8 @@ const $ = id => document.getElementById(id)
 const HELLO = $('msg').textContent
 let all = [], canDelete = false
 
-// Whose function to open first. This page is public, so emails are only here as the start of their SHA-256 code.
-// This gives no access: the database rules decide that. Someone who is not listed gets the overall view.
+// Whose applications to load. This page is public, so emails are only here as the start of their SHA-256 code.
+// This gives no access: the database rules decide that.
 const TEAM = {
   'lcp': '26bf052896d4 5499c7e3580e',
   'igv-b2b': '03a4fc5e1859 83ba0d82fd66',
@@ -152,7 +152,9 @@ async function whoIs(email) {
   const id = Object.keys(TEAM).find(k => TEAM[k].split(' ').includes(code))
   // Only the LCP and the LCVP Marketing can delete, with their AIESEC accounts (the first code). The database rules check this too.
   const deletes = ['lcp', 'mkt'].some(k => TEAM[k].startsWith(code))
-  return { deletes, name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
+  // The other LCVPs only get their own function. Someone who is not listed asks for everything, and the database refuses.
+  const everyone = !id || ['lcp', 'mkt', 'tm'].includes(id)
+  return { deletes, everyone, name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
 }
 const greeting = hour => hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening'
 
@@ -188,12 +190,13 @@ onAuthStateChanged(auth, user => { if (user) load(user); else gate(HELLO) })
 async function load(user) {
   $('again').disabled = true
   try {
-    const found = await getDocs(query(collection(db, 'applications'), orderBy('sent_at', 'desc')))
-    const { name, own, deletes } = await whoIs(user.email)
+    const { name, own, everyone, deletes } = await whoIs(user.email)
+    const found = await getDocs(query(collection(db, 'applications'), ...(everyone ? [] : [where('first_choice', '==', own)])))
     if (auth.currentUser !== user) return // signed out while loading
-    all = found.docs.map(d => ({ ...d.data(), id: d.id, sent_at: d.data().sent_at.toDate() }))
+    all = found.docs.map(d => ({ ...d.data(), id: d.id, sent_at: d.data().sent_at.toDate() })).sort((a, b) => b.sent_at - a.sent_at)
     $('who').textContent = user.email
     canDelete = deletes
+    $('by').hidden = $('fn').hidden = !everyone
     $('hello').textContent = `${greeting(+colombo(new Date(), { hour: 'numeric', hourCycle: 'h23' }))}${name ? ', ' + name.split(' ')[0] : ''}.`
     if ($('app').hidden) { // just signed in, so start on their own function. Refresh keeps whatever they are looking at.
       $('fn').value = own; $('find').value = ''
