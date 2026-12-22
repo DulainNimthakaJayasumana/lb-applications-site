@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Anyone can send an application until the deadline. Only the emails in teamEmails() can read them, at /admin.
-// Only dulain@aiesec.net can delete one. This file is public on GitHub, so the real emails are only in the
+// Only the LCP and the LCVP Marketing can delete one. This file is public on GitHub, so the real emails are only in the
 // rules published in the Firebase console: keep them there when you change anything here. If you change the questions or `closes` in public/config.js,
 // change them here too. `npm test` checks that both match.
 service cloud.firestore {
@@ -29,8 +29,8 @@ service cloud.firestore {
       // after a lost connection replaces their application instead of adding a second one.
       allow create, update: if id.matches('[0-9a-f]{32}') && open() && valid(request.resource.data);
       allow read: if team();
-      // Only this account can delete an application, from /admin.
-      allow delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == 'dulain@aiesec.net';
+      // Only the LCP and the LCVP Marketing can delete an application, from /admin, with their AIESEC accounts.
+      allow delete: if team() && request.auth.token.email.lower() in ['the-lcp-email-is-in-the-console@example.com', 'dulain@aiesec.net'];
     }
   }
 }

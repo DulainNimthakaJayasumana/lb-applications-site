@@ -123,9 +123,8 @@ const { firebase, functions, questions, closes, lcp } = window.SITE
 const app = initializeApp({ ...firebase, authDomain: firebase.projectId + '.firebaseapp.com' })
 const auth = getAuth(app), db = getFirestore(app)
 const $ = id => document.getElementById(id)
-const OWNER = 'dulain@aiesec.net' // the only one who can delete. The database rules check this too.
 const HELLO = $('msg').textContent
-let all = []
+let all = [], canDelete = false
 
 // Whose function to open first. This page is public, so emails are only here as the start of their SHA-256 code.
 // This gives no access: the database rules decide that. Someone who is not listed gets the overall view.
@@ -151,7 +150,9 @@ async function whoIs(email) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase()))
   const code = Array.from(new Uint8Array(bytes).slice(0, 6), b => b.toString(16).padStart(2, '0')).join('')
   const id = Object.keys(TEAM).find(k => TEAM[k].split(' ').includes(code))
-  return { name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
+  // Only the LCP and the LCVP Marketing can delete, with their AIESEC accounts (the first code). The database rules check this too.
+  const deletes = ['lcp', 'mkt'].some(k => TEAM[k].startsWith(code))
+  return { deletes, name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
 }
 const greeting = hour => hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening'
 
@@ -188,10 +189,11 @@ async function load(user) {
   $('again').disabled = true
   try {
     const found = await getDocs(query(collection(db, 'applications'), orderBy('sent_at', 'desc')))
-    const { name, own } = await whoIs(user.email)
+    const { name, own, deletes } = await whoIs(user.email)
     if (auth.currentUser !== user) return // signed out while loading
     all = found.docs.map(d => ({ ...d.data(), id: d.id, sent_at: d.data().sent_at.toDate() }))
     $('who').textContent = user.email
+    canDelete = deletes
     $('hello').textContent = `${greeting(+colombo(new Date(), { hour: 'numeric', hourCycle: 'h23' }))}${name ? ', ' + name.split(' ')[0] : ''}.`
     if ($('app').hidden) { // just signed in, so start on their own function. Refresh keeps whatever they are looking at.
       $('fn').value = own; $('find').value = ''
@@ -264,7 +266,7 @@ function open(a) {
     el('div', { className: 'top' }, el('h2', { id: 'oneh', textContent: a.name }), el('button', { className: 'x', type: 'button', textContent: '×', ariaLabel: 'Close', onclick: () => $('one').close() })),
     el('p', { className: 'note', textContent: `${a.first_choice}, ${a.role}. Sent ${when(a.sent_at)}.` }),
     el('dl', {}, ...asked().flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])),
-    ...(auth.currentUser?.email === OWNER ? [el('button', { className: 'btn delete', type: 'button', textContent: 'Delete this application', onclick: e => remove(a, e.target) }), el('p', { id: 'gone', className: 'note', role: 'alert' })] : []))
+    ...(canDelete ? [el('button', { className: 'btn delete', type: 'button', textContent: 'Delete this application', onclick: e => remove(a, e.target) }), el('p', { id: 'gone', className: 'note', role: 'alert' })] : []))
   $('one').showModal()
   $('one').scrollTop = 0
 }
