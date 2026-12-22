@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.firebase/
+*.log
+.env*
+# earlier designs, kept only on Dulain's computer
+staircase-v1/
+round-table-v2/

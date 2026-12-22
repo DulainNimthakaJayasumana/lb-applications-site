@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Anyone can send an application until the deadline. Nobody can read, list or delete one through the website:
+// the team reads them in the Firebase console. If you change the questions or `closes` in public/config.js,
+// change them here too. `npm test` checks that both match.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /applications/{id} {
+      function required() { return ['first_choice', 'role', 'name', 'email', 'phone', 'faculty', 'year', 'current_role', 'why', 'experience', 'idea', 'hours']; }
+      function optional() { return ['second_choice', 'cv']; }
+      function filled(d, k) { return d[k] is string && d[k].size() > 0 && d[k].size() <= 3000; }
+      function maybe(d, k) { return !(k in d) || (d[k] is string && d[k].size() <= 3000); }
+      function valid(d) {
+        return d.keys().hasOnly(required().concat(optional()).concat(['sent_at'])) && d.keys().hasAll(required())
+          && filled(d, 'first_choice') && filled(d, 'role') && filled(d, 'name') && filled(d, 'phone') && filled(d, 'faculty') && filled(d, 'year')
+          && filled(d, 'current_role') && filled(d, 'why') && filled(d, 'experience') && filled(d, 'idea') && filled(d, 'hours')
+          && filled(d, 'email') && d.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+          && maybe(d, 'second_choice') && maybe(d, 'cv')
+          && d.sent_at == request.time;
+      }
+      // Midnight in Sri Lanka at the end of 1 January 2027.
+      function open() { return request.time < timestamp.value(1798828200000); }
+
+      // The id is a long random number that only the applicant's own device knows, so sending again
+      // after a lost connection replaces their application instead of adding a second one.
+      allow create, update: if id.matches('[0-9a-f]{32}') && open() && valid(request.resource.data);
+    }
+  }
+}
