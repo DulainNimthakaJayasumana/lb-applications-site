@@ -88,11 +88,11 @@
 
   footer { background: var(--grey); font-size: 14px; color: var(--soft); padding: 44px 0 24px }
   .foot { display: grid; grid-template-columns: 2.4fr 1fr 1fr 1fr; gap: 32px; padding-bottom: 32px }
-  .foot .logo img { width: 220px; height: auto }
+  .foot .logo img { width: 132px; height: auto }
   .foot p { max-width: 36ch; margin-top: 14px }
   .foot h2 { font-size: 14px; letter-spacing: 0; color: var(--ink); margin-bottom: 4px }
   .foot a { display: block; width: fit-content; line-height: 34px; color: #424245 }
-  .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; border-top: var(--hair); padding-top: 18px }
+  .legal { text-align: center; border-top: var(--hair); padding-top: 18px }
   .legal strong { font-weight: 600; color: var(--ink) }
 
   @supports (animation-timeline: view()) {

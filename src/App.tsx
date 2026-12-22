@@ -5,7 +5,7 @@ import { Bookshelf } from '@/components/ui/beui-bookshelf'
 import Team from '@/components/ui/shadcn-studio-team-section-01'
 import ApplyForm, { startWith } from './ApplyForm'
 import Booklet from './Booklet'
-import { bookletOf, daysLeft, FNS, OFFICE, SITE, type Fn } from './site'
+import { bookletOf, daysLeft, FNS, markRead, OFFICE, SITE, type Fn } from './site'
 
 const CLOTH = ['#ffffff', '#1d1d1f', '#b9d6f8', '#037ef3']
 const OFFICES = ['fo', 'bo'] as const
@@ -80,6 +80,7 @@ export default function App() {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href="#apply"],a[href^="#read-"]')
     if (!a) return
     if (a.dataset.fn) startWith(a.dataset.fn)
+    if (a.dataset.fn && a.closest('.tile')) markRead(a.dataset.fn) // Apply on a function's own box goes straight to the form
     if (reading) { e.preventDefault(); location.replace(a.hash) } // swap the booklet for the form, so Back leaves both
     else openedHere.current = true
   }
@@ -137,12 +138,12 @@ export default function App() {
 
       <footer><div className="wrap">
         <div className="foot">
-          <div><a className="logo" href="#home"><img src="aiesec.png" alt="AIESEC, back to the top" width="1190" height="169" /></a><p>Leadership Body applications for Summer 27.28, run by AIESEC in the University of Sri Jayewardenepura.</p></div>
+          <div><a className="logo" href="#home"><img src="logo.png" alt="AIESEC in USJ, back to the top" width="360" height="183" /></a><p>Leadership Body applications for Summer 27.28, run by AIESEC in the University of Sri Jayewardenepura.</p></div>
           <nav aria-labelledby="ft-explore"><h2 id="ft-explore">Explore</h2><a href="#home">Home</a><a href="#functions">Functions</a><a href="#booklets">Booklets</a></nav>
           <nav aria-labelledby="ft-part"><h2 id="ft-part">Take part</h2><a href="#apply">Apply now</a><a href="#timeline">Timeline</a><a href="#team">Executive Board</a></nav>
           <nav aria-labelledby="ft-connect"><h2 id="ft-connect">Connect</h2><a href="https://aiesec.lk" target="_blank" rel="noopener">AIESEC Sri Lanka</a></nav>
         </div>
-        <div className="legal"><span>© 2026 AIESEC in USJ</span><strong>Made with 💙 by EB 27.28</strong></div>
+        <div className="legal"><strong>Made with 💙 by EB 27.28</strong></div>
       </div></footer>
     </div>
 
