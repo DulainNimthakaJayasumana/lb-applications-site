@@ -20,6 +20,8 @@
   .btn { min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--blue); color: #fff }
   .btn:hover { background: #0059bd }
   .btn.quiet { background: none; color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue) }
+  .btn.delete { background: none; color: #c5221f; box-shadow: inset 0 0 0 1px #c5221f }
+  .btn.delete:hover { background: #c5221f; color: #fff }
   .btn[disabled] { opacity: .5; cursor: default }
   #gate { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center }
   #gate h1 { font-size: clamp(36px, 6vw, 56px); margin-top: 14px }
@@ -109,12 +111,13 @@
 // The database checks the signed-in email (see firestore.rules) and refuses everyone else.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
-import { collection, getDocs, getFirestore, orderBy, query } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
+import { collection, deleteDoc, doc, getDocs, getFirestore, orderBy, query } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
 
 const { firebase, functions, questions, closes } = window.SITE
 const app = initializeApp({ ...firebase, authDomain: firebase.projectId + '.firebaseapp.com' })
 const auth = getAuth(app), db = getFirestore(app)
 const $ = id => document.getElementById(id)
+const OWNER = 'dulain@aiesec.net' // the only one who can delete. The database rules check this too.
 const HELLO = $('msg').textContent
 let all = []
 
@@ -152,7 +155,7 @@ async function load(user) {
   try {
     const found = await getDocs(query(collection(db, 'applications'), orderBy('sent_at', 'desc')))
     if (auth.currentUser !== user) return // signed out while loading
-    all = found.docs.map(d => ({ ...d.data(), sent_at: d.data().sent_at.toDate() }))
+    all = found.docs.map(d => ({ ...d.data(), id: d.id, sent_at: d.data().sent_at.toDate() }))
     $('who').textContent = user.email
     $('gate').hidden = true; $('app').hidden = false
     draw()
@@ -216,9 +219,24 @@ function open(a) {
   $('one').replaceChildren(
     el('div', { className: 'top' }, el('h2', { id: 'oneh', textContent: a.name }), el('button', { className: 'x', type: 'button', textContent: '×', ariaLabel: 'Close', onclick: () => $('one').close() })),
     el('p', { className: 'note', textContent: `${a.first_choice}, ${a.role}. Sent ${when(a.sent_at)}.` }),
-    el('dl', {}, ...asked().flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])))
+    el('dl', {}, ...asked().flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])),
+    ...(auth.currentUser?.email === OWNER ? [el('button', { className: 'btn delete', type: 'button', textContent: 'Delete this application', onclick: e => remove(a, e.target) }), el('p', { id: 'gone', className: 'note', role: 'alert' })] : []))
   $('one').showModal()
   $('one').scrollTop = 0
+}
+async function remove(a, button) {
+  if (!confirm(`Delete ${a.name}'s application for ${a.first_choice}? This cannot be undone.`)) return
+  button.disabled = true
+  try {
+    await deleteDoc(doc(db, 'applications', a.id))
+    all = all.filter(x => x.id !== a.id)
+    $('one').close()
+    draw()
+  } catch (e) {
+    console.error(e)
+    button.disabled = false
+    $('gone').textContent = e.code === 'permission-denied' ? 'The database refused, so nothing was deleted. Publish the newest rules in the Firebase console, then try again.' : 'This could not be deleted. Check your connection and try again.'
+  }
 }
 $('one').onclick = e => { if (e.target === $('one')) $('one').close() }
 
