@@ -9,8 +9,7 @@ const load = (): Draft => { try { const d = JSON.parse(localStorage.getItem(KEY)
 const save = (d: Draft) => { try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* private mode */ } }
 
 /** Puts a function into the draft, dropping answers that only made sense for another one. */
-const choose = (a: Draft['a'], fn: string): Draft['a'] => a.first_choice === fn ? a
-  : { ...a, first_choice: fn, role: '', second_choice: a.second_choice === fn ? '' : a.second_choice }
+const choose = (a: Draft['a'], fn: string): Draft['a'] => a.first_choice === fn ? a : { ...a, first_choice: fn, role: '' }
 
 /** Called by the Apply buttons on a function, so the first question is already answered. */
 export function startWith(fn: string) {
@@ -33,7 +32,7 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
 
   const words = (s = '') => s.replace('{name}', () => (a.name || '').trim().split(/\s+/)[0] || 'there').replace('{fn}', () => fnOf(a.first_choice)?.name || 'this function')
   const optionsOf = (q: Question): [string, string][] =>
-    q.type === 'function' ? FNS.filter(f => q.id === 'first_choice' || f.id !== a.first_choice).map(f => [f.id, f.name])
+    q.type === 'function' ? FNS.map(f => [f.id, f.name])
     : q.type === 'role' ? (fnOf(a.first_choice)?.roles || []).map(r => [r.name, r.name])
     : (q.options || []).map(o => [o, o])
   const shown = (q: Question) => q.type === 'function' ? fnOf(a[q.id])?.name || '' : a[q.id] || ''
@@ -48,6 +47,11 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
     return ''
   }
 
+  /** A new application, with its own id, that keeps the answers about the person and asks the rest again. */
+  function another() {
+    update({ ...fresh(), a: Object.fromEntries(['name', 'email', 'phone', 'faculty', 'year', 'current_role', 'cv'].map(k => [k, a[k] || ''])) })
+    setSent(false)
+  }
   const update = (d: Draft) => { save(d); setDraft(d) }
   function goTo(to: number) { clearTimeout(timer.current); setError(''); setBack(to < at); update({ ...draft, at: to }) }
   function next() { const m = problem(q!); if (m) setError(m); else goTo(at + 1) }
@@ -104,7 +108,9 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
   if (sent) body = <>
     <h2 tabIndex={-1}>Your application is in. Good luck, {words('{name}')}!</h2>
     <p className="hint">We saved your application for {words('{fn}')}. The team will contact you on {a.phone} or {a.email}.</p>
-    <div className="go"><button className="btn main" type="button" data-do="close" onClick={onClose}>Back to the site</button></div>
+    <p className="hint">Want to join another function too? Send a separate application for it. Your contact details are already filled in.</p>
+    <div className="go"><button className="btn main" type="button" data-do="close" onClick={onClose}>Back to the site</button>
+      <button className="btn" type="button" data-do="another" onClick={another}>Apply for another function</button></div>
   </>
   else if (!q) body = <>
     <h2 tabIndex={-1}>Check your answers</h2>

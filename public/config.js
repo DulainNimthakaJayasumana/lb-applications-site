@@ -90,9 +90,8 @@ window.SITE = {
   // 'role' offers the chosen function's roles, or a text box when that function lists none.
   // After applications start arriving, do not rename an id. The ids are also listed in firestore.rules.
   questions: [
-    { id: 'first_choice', type: 'function', label: 'Which function do you want to join?', required: true },
+    { id: 'first_choice', type: 'function', label: 'Which function do you want to join?', hint: 'To apply for more than one, send a separate application for each.', required: true },
     { id: 'role', type: 'role', label: 'Which role in {fn}?', hint: 'The booklet describes each role.', required: true },
-    { id: 'second_choice', type: 'function', label: 'Do you have a second choice?', hint: 'Skip this if you only want {fn}.' },
     { id: 'name', type: 'text', label: 'What is your full name?', required: true, auto: 'name' },
     { id: 'email', type: 'email', label: 'Hi {name}, what is your email address?', required: true, auto: 'email', place: 'name@example.com' },
     { id: 'phone', type: 'tel', label: 'What is your WhatsApp number?', required: true, auto: 'tel', place: '07X XXX XXXX' },

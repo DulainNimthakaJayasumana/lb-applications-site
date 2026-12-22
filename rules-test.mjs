@@ -3,8 +3,8 @@ import assert from 'node:assert'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 const db = 'projects/demo-lb/databases/(default)/documents', host = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/`
-const good = Object.fromEntries(['first_choice', 'role', 'second_choice', 'name', 'email', 'phone', 'faculty', 'year', 'current_role', 'why', 'experience', 'idea', 'hours', 'cv'].map(k => [k, 'x']))
-Object.assign(good, { email: 'a@b.lk', second_choice: '', cv: '' })
+const good = Object.fromEntries(['first_choice', 'role', 'name', 'email', 'phone', 'faculty', 'year', 'current_role', 'why', 'experience', 'idea', 'hours', 'cv'].map(k => [k, 'x']))
+Object.assign(good, { email: 'a@b.lk', cv: '' })
 const newId = () => randomBytes(16).toString('hex')
 const send = async (id, a, stamp = true) => (await fetch(`${host}${db}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{
   update: { name: `${db}/applications/${id}`, fields: Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === 'string' ? { stringValue: v } : v])) },
