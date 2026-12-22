@@ -13,8 +13,8 @@ window.SITE = {
     { date: '8th Jan', what: 'Announcement', more: 'The new Leadership Body is announced.' }
   ],
 
-  // The footer shows the phone (WhatsApp) and email of the LCP and of the LCVP TM.
-  lcp: { name: 'Tharuka Gunarathne', phone: '+94 76 757 5568', email: 'tharukagunarathne@aiesec.net', image: 'team/lcp.webp', href: 'https://www.linkedin.com/in/tharuka-gunarathne-5a16572b5' },
+  // The footer shows the phone (WhatsApp) of the LCP and of the LCVP TM.
+  lcp: { name: 'Tharuka Gunarathne', phone: '+94 76 757 5568', image: 'team/lcp.webp', href: 'https://www.linkedin.com/in/tharuka-gunarathne-5a16572b5' },
 
   // LB photos for the opening screen, from public/photos, for example ['team.jpg', 'camp.jpg']. 9 to 15 upright photos look best.
   // While this is empty, the booklet covers are shown.
@@ -81,7 +81,7 @@ window.SITE = {
       roles: [{ name: 'Expansions Specialist', places: 1 }, { name: 'Operations Specialist', places: 1 }, { name: 'MX Specialist', places: 1 }, { name: 'BD & Finance Specialist', places: 1 }],
       about: 'Take AIESEC to new places and help young teams there find their feet.' },
     { id: 'tm', office: 'bo', name: 'TM', full: 'Talent Management', lcvp: 'Tuvini Ranchagoda',
-      photo: 'team/tm.webp', email: 'tuviniranchagoda@aiesec.net', linkedin: 'https://www.linkedin.com/in/tuvini-ranchagoda-891a63332', phone: '+94 76 467 9438',
+      photo: 'team/tm.webp', linkedin: 'https://www.linkedin.com/in/tuvini-ranchagoda-891a63332', phone: '+94 76 467 9438',
       roles: [{ name: 'HR Manager', places: 1 }, { name: 'Member Engagement TL', places: 2 }, { name: 'Talent & MXP TL', places: 2 }, { name: 'Content Strategist', places: 1 }, { name: 'Campaign TL', places: 2 }],
       about: 'Recruit, train and look after the members who make everything else possible.' }
   ],

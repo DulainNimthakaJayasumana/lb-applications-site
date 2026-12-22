@@ -144,8 +144,7 @@ export default function App() {
           <div><a className="logo" href="#home"><img src="logo.png" alt="AIESEC in USJ, back to the top" width="360" height="183" /></a><p>Leadership Body applications for Summer 27.28.</p></div>
           <nav aria-labelledby="ft-explore"><h2 id="ft-explore">Explore</h2><a href="#home">Home</a><a href="#functions">Functions</a><a href="#booklets">Booklets</a></nav>
           <nav aria-labelledby="ft-part"><h2 id="ft-part">Take part</h2><a href="#apply">Apply now</a><a href="#timeline">Timeline</a><a href="#team">Executive Board</a></nav>
-          <div role="group" aria-labelledby="ft-contact"><h2 id="ft-contact">Contact</h2>{CONTACTS.map(c => <p key={c.role}><b>{c.name}</b>{c.role}
-            {c.phone && <WhatsApp phone={c.phone} />}{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}</p>)}</div>
+          <div role="group" aria-labelledby="ft-contact"><h2 id="ft-contact">Contact</h2>{CONTACTS.map(c => <p key={c.role}><b>{c.name}</b> {c.role}{c.phone && <WhatsApp phone={c.phone} />}</p>)}</div>
         </div>
         <div className="legal"><strong>Made with 💙 by EB 27.28</strong></div>
       </div></footer>
