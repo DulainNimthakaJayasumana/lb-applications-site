@@ -2,7 +2,7 @@
 // Edit public/config.js and build again, or edit the copy in dist/ and upload it.
 window.SITE = {
   // From the Firebase console, under Project settings > Your apps (see README.md).
-  firebase: { projectId: '', apiKey: '' },
+  firebase: { projectId: 'aiesecinusj-summerlb2728', apiKey: 'AIzaSyC--3ilgMFEejrHv8TSldfEOc5K1hRrphU' },
 
   // From the booklet. `closes` drives the "days left" line and is the end of that day in Sri Lanka. Change it in firestore.rules too.
   closes: '2027-01-01',
