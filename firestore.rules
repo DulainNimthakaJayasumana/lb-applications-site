@@ -1,7 +1,8 @@
 rules_version = '2';
 
-// Anyone can send an application until the deadline. Nobody can read, list or delete one through the website:
-// the team reads them in the Firebase console. If you change the questions or `closes` in public/config.js,
+// Anyone can send an application until the deadline. Only the emails in teamEmails() can read them, at /admin.
+// Nobody can delete one through the website. This file is public on GitHub, so the real emails are only in the
+// rules published in the Firebase console: keep them there when you change anything here. If you change the questions or `closes` in public/config.js,
 // change them here too. `npm test` checks that both match.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,9 +22,13 @@ service cloud.firestore {
       // Midnight in Sri Lanka at the end of 1 January 2027.
       function open() { return request.time < timestamp.value(1798828200000); }
 
+      function teamEmails() { return ['real-emails-are-in-the-console@example.com']; }
+      function team() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() in teamEmails(); }
+
       // The id is a long random number that only the applicant's own device knows, so sending again
       // after a lost connection replaces their application instead of adding a second one.
       allow create, update: if id.matches('[0-9a-f]{32}') && open() && valid(request.resource.data);
+      allow read: if team();
     }
   }
 }

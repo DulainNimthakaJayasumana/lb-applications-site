@@ -1,6 +1,7 @@
 // Tries the database rules against Google's local emulator. Needs Java. Run: npm run test:rules
 import assert from 'node:assert'
 import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 const db = 'projects/demo-lb/databases/(default)/documents', host = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/`
 const good = Object.fromEntries(['first_choice', 'role', 'second_choice', 'name', 'email', 'phone', 'faculty', 'year', 'current_role', 'why', 'experience', 'idea', 'hours', 'cv'].map(k => [k, 'x']))
 Object.assign(good, { email: 'a@b.lk', second_choice: '', cv: '' })
@@ -20,4 +21,18 @@ for (const [why, ...args] of [
 ]) assert.equal(await send(...args), 403, why)
 for (const [method, path] of [['GET', `/applications/${id}`], ['GET', '/applications'], ['DELETE', `/applications/${id}`], ['GET', '/other']])
   assert.equal((await fetch(host + db + path, { method })).status, 403, `${method} ${path} is refused`)
-console.log('rules ok')
+
+// Reading: only a verified email on the list. The emulator accepts unsigned sign-in tokens.
+const rules = readFileSync(process.env.RULES || 'firestore.rules', 'utf8')
+const emails = rules.match(/teamEmails\(\) \{ return \[([^\]]*)\]/)[1].match(/[^',\s]+@[^',\s]+/g)
+const token = claims => [{ alg: 'none', typ: 'JWT' }, { iss: 'https://securetoken.google.com/demo-lb', aud: 'demo-lb', sub: 'u', user_id: 'u', iat: 1, exp: 9999999999, ...claims }]
+  .map(o => Buffer.from(JSON.stringify(o)).toString('base64url')).join('.') + '.'
+const as = async (claims, path = '/applications', method = 'GET') => (await fetch(host + db + path, { method, headers: { Authorization: 'Bearer ' + token(claims) } })).status
+for (const email of emails) assert.equal(await as({ email, email_verified: true }), 200, `${email} can read`)
+const [email] = emails
+assert.equal(await as({ email: 'x' + email, email_verified: true }), 403, 'another email is refused')
+assert.equal(await as({ email, email_verified: false }), 403, 'an unverified email is refused')
+assert.equal(await as({}), 403, 'no email is refused')
+assert.equal(await as({ email, email_verified: true }, `/applications/${id}`, 'DELETE'), 403, 'the team cannot delete')
+assert.equal(await as({ email, email_verified: true }, '/other'), 403, 'the team sees nothing else')
+console.log('rules ok,', emails.length, 'team emails')

@@ -14,13 +14,23 @@ Names, contacts, dates, descriptions and form questions are in `public/config.js
 
 1. At https://console.firebase.google.com create a project. Under **Build > Firestore Database**, create a database in production mode.
 2. In **Project settings > Your apps**, add a web app. Copy its `projectId` and `apiKey` into `firebase` in `public/config.js`. These two are not secrets: `firestore.rules` protects the data.
-3. Put the site and the rules online:
+3. Publish the rules in the console (see the dashboard section below), then put the site online:
 
        npm run build
        npx firebase-tools login
-       npx firebase-tools deploy --project YOUR_PROJECT_ID
+       npx firebase-tools deploy --only hosting --project YOUR_PROJECT_ID
 
-Applications arrive in the `applications` collection, which only people added to the Firebase project can read. The rules stop accepting them when the deadline passes.
+Applications arrive in the `applications` collection. The rules stop accepting them when the deadline passes.
+
+## The dashboard at /admin
+
+`public/admin.html` shows the applications to the emails in `teamEmails()` in the database rules, after they sign in with Google. In the Firebase console:
+
+1. **Authentication > Sign-in method**: turn on Google.
+2. **Authentication > Settings > Authorized domains**: add the website's address, without `https://`.
+3. **Firestore Database > Rules**: publish `firestore.rules` with the real emails in `teamEmails()`.
+
+The real emails are left out of `firestore.rules` because this repository is public. `firebase deploy` would replace the published rules with this copy and lock the team out, so change rules in the console.
 
 ## Add a booklet
 

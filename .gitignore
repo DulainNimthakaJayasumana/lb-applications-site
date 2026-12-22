@@ -3,6 +3,8 @@ dist/
 .firebase/
 *.log
 .env*
+# the rules with the team's real emails, to paste into the Firebase console
+firestore.private.rules
 # earlier designs, kept only on Dulain's computer
 staircase-v1/
 round-table-v2/

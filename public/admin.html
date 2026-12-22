@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Applications, Summer 27.28</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+<style>
+  :root { color-scheme: light; --blue: #006be0; --ink: #1d1d1f; --soft: #6e6e73; --grey: #f5f5f7; --hair: 1px solid #d2d2d7 }
+  * { box-sizing: border-box; margin: 0; min-width: 0 }
+  body { font: 400 16px/1.45 -apple-system, Inter, "Segoe UI", sans-serif; letter-spacing: -.011em; color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased }
+  h1, h2 { font-weight: 600; letter-spacing: -.03em; line-height: 1.1 }
+  button, input, select { font: inherit; letter-spacing: inherit; color: inherit }
+  button { cursor: pointer; border: 0; background: none }
+  [hidden] { display: none !important }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+  .btn { min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--blue); color: #fff }
+  .btn:hover { background: #0059bd }
+  .btn.quiet { background: none; color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue) }
+  .btn[disabled] { opacity: .5; cursor: default }
+  #gate { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center }
+  #gate h1 { font-size: clamp(36px, 6vw, 56px); margin-top: 14px }
+  #gate p { color: var(--soft); max-width: 44ch }
+  #gate .btn { margin-top: 12px }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 22px; border-bottom: var(--hair) }
+  header span { margin-left: auto; font-size: 14px; color: var(--soft); overflow: hidden; text-overflow: ellipsis }
+  header button { color: var(--blue); min-height: 44px; white-space: nowrap; font-size: 14px }
+  main { width: min(100% - 44px, 1160px); margin: 0 auto; padding: 44px 0 80px }
+  main > h1 { font-size: clamp(34px, 5vw, 52px) }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 28px 0 }
+  .stats div { background: var(--grey); border-radius: 18px; padding: 20px 22px }
+  .stats b { display: block; font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1.15 }
+  .stats span, .note { font-size: 14px; color: var(--soft) }
+  h2 { font-size: 24px; margin: 44px 0 6px }
+  #bars { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; margin-top: 14px }
+  .bar { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; width: 100%; min-height: 40px; text-align: left; border-radius: 8px; padding: 0 8px }
+  .bar:hover, .bar[aria-pressed=true] { background: var(--grey) }
+  .bar[aria-pressed=true] { font-weight: 600 }
+  .bar > span:last-child { display: flex; align-items: center; gap: 8px; font-size: 14px }
+  .bar i { height: 12px; background: var(--blue); border-radius: 0 4px 4px 0 }
+  .bar small { font-size: 13px; font-weight: 400; color: var(--soft); white-space: nowrap }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 }
+  .tools input, .tools select { min-height: 44px; border: 1px solid #86868b; border-radius: 12px; padding: 0 14px; background: #fff }
+  .tools input { flex: 1 1 220px }
+  table { width: 100%; border-collapse: collapse; font-size: 15px }
+  th { text-align: left; font-weight: 400; font-size: 14px; color: var(--soft); padding: 10px }
+  td { border-top: var(--hair); padding: 12px 10px; overflow-wrap: anywhere }
+  tbody tr { cursor: pointer }
+  tbody tr:hover { background: var(--grey) }
+  td button { font-weight: 600; text-align: left; padding: 0 }
+  #status { padding: 28px 10px; color: var(--soft) }
+  dialog { width: min(100% - 24px, 720px); max-height: calc(100svh - 24px); margin: auto; border: 0; border-radius: 22px; padding: 28px; color: inherit }
+  dialog::backdrop { background: rgb(0 0 0 / .4) }
+  .top { display: flex; align-items: start; gap: 12px }
+  .top h2 { margin: 0; font-size: 30px; flex: 1; overflow-wrap: anywhere }
+  .x { width: 44px; height: 44px; border-radius: 50%; background: var(--grey); font-size: 22px; flex: none }
+  dl { margin-top: 18px }
+  dt { font-size: 14px; color: var(--soft); border-top: var(--hair); padding-top: 12px }
+  dd { margin: 2px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere }
+  a { color: var(--blue) }
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: 1fr 1fr; gap: 10px }
+    .stats div { padding: 16px }
+    .stats b { font-size: 32px }
+    #bars { grid-template-columns: 1fr }
+    thead { display: none }
+    tbody tr { display: block; border-top: var(--hair); padding: 12px 4px }
+    td { display: block; border: 0; padding: 1px 0; font-size: 14px; color: var(--soft) }
+    td:empty { display: none }
+    td button { font-size: 17px; color: var(--ink); min-height: 32px }
+    td[data-k]::before { content: attr(data-k) ": " }
+    dialog { padding: 20px }
+  }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="gate">
+  <img src="logo.png" alt="AIESEC in USJ" width="124" height="64">
+  <h1>Applications</h1>
+  <p id="msg" role="status">For the Executive Board 27.28. Sign in with your AIESEC or personal Google account.</p>
+  <button class="btn" id="in" disabled>Sign in with Google</button>
+</div>
+
+<div id="app" hidden>
+  <header><img src="logo.png" alt="AIESEC in USJ" width="60" height="31"><span id="who"></span><button id="out">Sign out</button></header>
+  <main>
+    <h1>Applications</h1>
+    <div class="stats" id="stats"></div>
+    <h2 id="bh">By function</h2>
+    <p class="note">First choices. Select a function to see only its applicants.</p>
+    <div id="bars" role="group" aria-labelledby="bh"></div>
+    <h2 id="lh">Applicants</h2>
+    <div class="tools">
+      <input id="find" type="search" placeholder="Search name, email, faculty…" aria-label="Search applicants">
+      <select id="fn" aria-label="Function"><option value="">All functions</option></select>
+      <button class="btn quiet" id="again">Refresh</button>
+      <button class="btn" id="csv">Download for Excel</button>
+    </div>
+    <table aria-labelledby="lh"><thead><tr><th>Name</th><th>First choice</th><th>Role</th><th>Second choice</th><th>Year</th><th>Sent</th></tr></thead><tbody id="rows"></tbody></table>
+    <p id="status" role="status"></p>
+  </main>
+</div>
+<dialog id="one" aria-labelledby="oneh"></dialog>
+
+<script type="module">
+// The page itself holds no applications and no list of who may see them.
+// The database checks the signed-in email (see firestore.rules) and refuses everyone else.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
+import { collection, getDocs, getFirestore, orderBy, query } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
+
+const { firebase, functions, questions, closes } = window.SITE
+const app = initializeApp({ ...firebase, authDomain: firebase.projectId + '.firebaseapp.com' })
+const auth = getAuth(app), db = getFirestore(app)
+const $ = id => document.getElementById(id)
+const HELLO = $('msg').textContent
+let all = []
+
+// Applicants' answers only ever go in as text, never as HTML.
+function el(tag, props = {}, ...kids) {
+  const { data, ...rest } = props, e = Object.assign(document.createElement(tag), rest)
+  if (data) Object.assign(e.dataset, data)
+  e.append(...kids)
+  return e
+}
+const colombo = (date, options) => date.toLocaleString('en-GB', { timeZone: 'Asia/Colombo', ...options })
+const day = date => colombo(date, { dateStyle: 'short' })
+const when = date => colombo(date, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const title = (q, a) => q.label.replace('{fn}', () => a.first_choice).replace('Hi {name}, what', 'What')
+
+function gate(text) { all = []; $('rows').replaceChildren(); $('one').close(); $('app').hidden = true; $('gate').hidden = false; $('msg').textContent = text; $('in').disabled = false }
+
+const WHY = {
+  'auth/popup-closed-by-user': HELLO, 'auth/cancelled-popup-request': HELLO,
+  'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
+  'auth/unauthorized-domain': 'This web address is not on the Firebase list yet. Add it under Authentication > Settings > Authorized domains.',
+  'auth/operation-not-allowed': 'Google sign-in is not switched on yet. Turn it on under Authentication > Sign-in method.',
+  'auth/configuration-not-found': 'Google sign-in is not switched on yet. Turn it on under Authentication > Sign-in method.',
+}
+$('in').onclick = async () => {
+  const google = new GoogleAuthProvider()
+  google.setCustomParameters({ prompt: 'select_account' })
+  try { await signInWithPopup(auth, google) } catch (e) { console.error(e); $('msg').textContent = WHY[e.code] || 'Sign-in did not work. Check your connection and try again.' }
+}
+$('out').onclick = () => signOut(auth)
+
+onAuthStateChanged(auth, user => { if (user) load(user); else gate(HELLO) })
+
+async function load(user) {
+  $('again').disabled = true
+  try {
+    const found = await getDocs(query(collection(db, 'applications'), orderBy('sent_at', 'desc')))
+    if (auth.currentUser !== user) return // signed out while loading
+    all = found.docs.map(d => ({ ...d.data(), sent_at: d.data().sent_at.toDate() }))
+    $('who').textContent = user.email
+    $('gate').hidden = true; $('app').hidden = false
+    draw()
+  } catch (e) {
+    console.error(e)
+    if (e.code === 'permission-denied') { await signOut(auth); gate(`${user.email} does not have access. Sign in with an Executive Board account.`) }
+    else if ($('app').hidden) gate('The applications could not be loaded. Check your connection and try again.')
+    else $('status').textContent = 'Could not refresh. You are seeing the last loaded list.'
+  } finally { $('again').disabled = false }
+}
+$('again').onclick = () => load(auth.currentUser)
+
+for (const f of functions) $('fn').append(new Option(f.name, f.name))
+$('fn').onchange = $('find').oninput = draw
+
+const shown = () => {
+  const fn = $('fn').value, words = $('find').value.trim().toLowerCase()
+  return all.filter(a => (!fn || a.first_choice === fn) && (!words || [a.name, a.email, a.phone, a.faculty, a.role, a.current_role].join(' ').toLowerCase().includes(words)))
+}
+
+function draw() {
+  const count = (key, name) => all.filter(a => a[key] === name).length
+  const left = Math.floor((Date.parse(closes + 'T23:59:59+05:30') - Date.now()) / 864e5)
+  $('stats').replaceChildren(...[
+    [all.length, all.length === 1 ? 'application' : 'applications'],
+    [all.filter(a => day(a.sent_at) === day(new Date())).length, 'sent today'],
+    [`${functions.filter(f => count('first_choice', f.name)).length} of ${functions.length}`, 'functions chosen first'],
+    [Math.max(0, left), left < 0 ? 'days left, applications are closed' : left === 1 ? 'day left to apply' : 'days left to apply'],
+  ].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('span', { textContent: t }))))
+
+  // Always in the site's order, so the chart is not a ranking of functions.
+  const most = Math.max(1, ...functions.map(f => count('first_choice', f.name)))
+  $('bars').replaceChildren(...functions.map(f => {
+    const n = count('first_choice', f.name), second = count('second_choice', f.name)
+    const bar = el('i'); bar.style.width = n / most * 55 + '%'
+    const b = el('button', { className: 'bar', type: 'button', onclick: () => { $('fn').value = $('fn').value === f.name ? '' : f.name; draw() } },
+      el('span', { textContent: f.name }), el('span', {}, bar, String(n), el('small', { textContent: second ? `+ ${second} second choice` : '' })))
+    b.setAttribute('aria-pressed', $('fn').value === f.name)
+    return b
+  }))
+
+  const list = shown()
+  $('rows').replaceChildren(...list.map(a => el('tr', { onclick: () => open(a) },
+    el('td', {}, el('button', { type: 'button', textContent: a.name })), el('td', { textContent: a.first_choice }), el('td', { textContent: a.role }),
+    el('td', { textContent: a.second_choice, data: { k: 'Second choice' } }), el('td', { textContent: a.year }), el('td', { textContent: when(a.sent_at) }))))
+  $('status').textContent = !all.length ? 'No applications yet.' : !list.length ? 'Nobody matches this search.' : `Showing ${list.length} of ${all.length}.`
+}
+
+function answer(q, text) {
+  if (!text) return 'No answer'
+  const link = (href, label = text) => el('a', { href, textContent: label, target: '_blank', rel: 'noopener noreferrer' })
+  if (q.type === 'email') return link('mailto:' + encodeURIComponent(text))
+  if (q.type === 'tel') return link('https://wa.me/' + text.replace(/\D/g, '').replace(/^0(?=\d{9}$)/, '94'))
+  if (q.type === 'url' && /^https?:\/\//i.test(text)) return link(text)
+  return text
+}
+function open(a) {
+  $('one').replaceChildren(
+    el('div', { className: 'top' }, el('h2', { id: 'oneh', textContent: a.name }), el('button', { className: 'x', type: 'button', textContent: '×', ariaLabel: 'Close', onclick: () => $('one').close() })),
+    el('p', { className: 'note', textContent: `${a.first_choice}, ${a.role}. Sent ${when(a.sent_at)}.` }),
+    el('dl', {}, ...questions.flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])))
+  $('one').showModal()
+  $('one').scrollTop = 0
+}
+$('one').onclick = e => { if (e.target === $('one')) $('one').close() }
+
+$('csv').onclick = () => {
+  // A leading ' stops Excel from running an answer that starts like a formula.
+  const cell = v => '"' + String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""') + '"'
+  const lines = [['Sent', ...questions.map(q => q.id.replace(/_/g, ' '))], ...shown().map(a => [colombo(a.sent_at), ...questions.map(q => a[q.id])])]
+  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))
+  el('a', { href: url, download: `lb-applications-${new Date().toISOString().slice(0, 10)}.csv` }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+</script>
+</body>
+</html>
