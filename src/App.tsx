@@ -123,6 +123,7 @@ export default function App() {
         <section id="team" className="band grey">
           <div className="wrap">
             <h2>Meet the Executive Board.</h2>
+            <p className="sub">Click on a person to go to their LinkedIn.</p>
             <Team className="mt-14" teamMembers={[{ ...SITE.lcp, role: 'LCP' }, ...FNS.map(f => ({ name: f.lcvp, role: 'LCVP ' + f.name, image: f.photo, href: f.linkedin }))]} />
           </div>
         </section>
