@@ -9,6 +9,8 @@ import { bookletOf, daysLeft, FNS, markRead, OFFICE, SITE, type Fn } from './sit
 
 const CLOTH = ['#ffffff', '#1d1d1f', '#b9d6f8', '#037ef3']
 const OFFICES = ['fo', 'bo'] as const
+const TM = FNS.find(f => f.id === 'tm')!
+const CONTACTS = [{ ...SITE.lcp, role: 'LCP' }, { ...TM, name: TM.lcvp, role: 'LCVP TM' }]
 const LIGHT = { backgroundImage: 'url("light.webp")' } // set here because the build breaks this link when a folder name has brackets
 const days = daysLeft()
 const deadline = days < 0 ? 'Applications are closed.' : days === 0 ? 'Applications close tonight.' : `${days} ${days === 1 ? 'day' : 'days'} left to apply.`
@@ -19,6 +21,8 @@ function useMedia(query: string) {
   return on
 }
 
+const WhatsApp = ({ phone }: { phone: string }) => <a href={`https://wa.me/${phone.replace(/\D/g, '')}`} target="_blank" rel="noopener">WhatsApp {phone}</a>
+
 function Tile({ f }: { f: Fn }) {
   return <li id={f.id} className="tile">
     <h4>{f.name}</h4>
@@ -26,8 +30,7 @@ function Tile({ f }: { f: Fn }) {
     <p>{f.about}</p>
     {f.roles && <p className="fine">Open roles: {f.roles.map(r => r.name + (r.places > 1 ? ` (${r.places})` : '')).join(', ')}</p>}
     <p className="lead"><b>{f.lcvp}</b><span>LCVP {f.name}</span>
-      {f.phone && <a href={`https://wa.me/${f.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener">{f.phone}</a>}
-      {f.email && <a href={`mailto:${f.email}`}>{f.email}</a>}</p>
+      {f.phone && <WhatsApp phone={f.phone} />}</p>
     <p className="links">{bookletOf(f.id) && <a href={`#read-${f.id}`} aria-label={`Open the ${f.name} booklet`}>Open the booklet</a>}
       <a href="#apply" data-fn={f.id} aria-label={`Apply for ${f.name}`}>Apply</a></p>
   </li>
@@ -117,7 +120,7 @@ export default function App() {
         <section id="timeline" className="band ink">
           <div className="wrap">
             <h2>Four dates to remember.</h2>
-            <ol className="dates">{SITE.timeline.map(t => <li key={t.date}><b>{t.date}</b><h3>{t.what}</h3><p>{t.more}</p></li>)}</ol>
+            <ol className="dates">{SITE.timeline.map(t => <li key={t.date}><b>{t.date.split(/(\d+)(st|nd|rd|th)/).map((s, i) => i % 3 === 2 ? <sup key={i}>{s}</sup> : s)}</b><h3>{t.what}</h3><p>{t.more}</p></li>)}</ol>
           </div>
         </section>
 
@@ -138,10 +141,11 @@ export default function App() {
 
       <footer><div className="wrap">
         <div className="foot">
-          <div><a className="logo" href="#home"><img src="logo.png" alt="AIESEC in USJ, back to the top" width="360" height="183" /></a><p>Leadership Body applications for Summer 27.28, run by AIESEC in the University of Sri Jayewardenepura.</p></div>
+          <div><a className="logo" href="#home"><img src="logo.png" alt="AIESEC in USJ, back to the top" width="360" height="183" /></a><p>Leadership Body applications for Summer 27.28.</p></div>
           <nav aria-labelledby="ft-explore"><h2 id="ft-explore">Explore</h2><a href="#home">Home</a><a href="#functions">Functions</a><a href="#booklets">Booklets</a></nav>
           <nav aria-labelledby="ft-part"><h2 id="ft-part">Take part</h2><a href="#apply">Apply now</a><a href="#timeline">Timeline</a><a href="#team">Executive Board</a></nav>
-          <nav aria-labelledby="ft-connect"><h2 id="ft-connect">Connect</h2><a href="https://aiesec.lk" target="_blank" rel="noopener">AIESEC Sri Lanka</a></nav>
+          <div role="group" aria-labelledby="ft-contact"><h2 id="ft-contact">Contact</h2>{CONTACTS.map(c => <p key={c.role}><b>{c.name}</b>{c.role}
+            {c.phone && <WhatsApp phone={c.phone} />}{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}</p>)}</div>
         </div>
         <div className="legal"><strong>Made with 💙 by EB 27.28</strong></div>
       </div></footer>
