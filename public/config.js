@@ -64,7 +64,7 @@ window.SITE = {
       phone: '+94 70 150 6924', email: 'dulain@aiesec.net',
       roles: [{ name: 'Art Director', places: 2 }, { name: 'Production Head', places: 1 }, { name: 'Content Lead', places: 1 }, { name: 'HR Specialist', places: 1 }] },
     { id: 'pr-im', office: 'bo', name: 'PR & IM', full: 'Public Relations & Information Management', lcvp: 'Abiram Mathivathanan',
-      photo: 'team/pr-im.webp',
+      photo: 'team/pr-im.webp', linkedin: 'https://www.linkedin.com/in/abiram-mathivathanan',
       roles: [{ name: 'Internal Relations TL', places: 1 }, { name: 'External PR TL', places: 1 }, { name: 'Strategic Alliances TL', places: 1 }, { name: 'Creative Communications TL', places: 1 }, { name: 'Public Impact TL', places: 1 }, { name: 'IM & Analytics TL', places: 1 }, { name: 'Strategic Collab Specialist', places: 1 }, { name: 'People & Culture Coordinator', places: 1 }],
       about: 'Build the name of AIESEC in USJ through media, events and outside relationships, and keep our information in order.' },
     { id: 'bd', office: 'bo', name: 'BD', full: 'Business Development', lcvp: 'Migara Wijewardana',
