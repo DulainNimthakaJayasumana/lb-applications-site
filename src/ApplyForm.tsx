@@ -131,15 +131,15 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
       <h2 id="ql" tabIndex={-1}>{words(q.label)}</h2>
       {hint && <p className="hint">{hint}</p>}
       {opts.length ? <div className={'opts' + (opts.length > 6 ? ' many' : '')} role="group" aria-labelledby="ql">
-        {opts.map(([id, t], k) => <button key={id} type="button" className="opt" data-v={id} aria-pressed={id === v} onClick={() => pick(q, id)}>
-          {hasKeyboard && <kbd aria-hidden="true">{String.fromCharCode(65 + k)}</kbd>}<span>{t}</span></button>)}
+        {opts.map(([id, t]) => <button key={id} type="button" className="opt" data-v={id} aria-pressed={id === v} onClick={() => pick(q, id)}>
+          <span>{t}</span></button>)}
       </div>
         : q.type === 'long' ? <textarea {...field} maxLength={3000} />
         : <input {...field} type={q.type === 'role' ? 'text' : q.type} maxLength={300} />}
       <p className="err" id="err" role="alert">{error}</p>
       <div className="go"><button className="btn main">{q.required || v ? 'Next' : 'Skip'}</button>
         {at > 0 && <button className="btn" type="button" onClick={() => goTo(at - 1)}>Back</button>}
-        {hasKeyboard && <small>{opts.length ? 'or press its letter' : q.type === 'long' ? 'or press Ctrl + Enter' : 'or press Enter'}</small>}</div>
+        {hasKeyboard && !opts.length && <small>{q.type === 'long' ? 'or press Ctrl + Enter' : 'or press Enter'}</small>}</div>
     </>
   }
 
@@ -148,8 +148,6 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
       onKeyDown={e => {
         const t = e.target as HTMLElement
         if (t.matches('textarea') && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); next() }
-        if (e.ctrlKey || e.metaKey || e.altKey || t.matches('input,textarea') || !/^[a-z]$/i.test(e.key)) return
-        form.current!.querySelectorAll<HTMLElement>('.opt')[e.key.toUpperCase().charCodeAt(0) - 65]?.click()
       }}>
       <div id="panel">
         <div className="top">
