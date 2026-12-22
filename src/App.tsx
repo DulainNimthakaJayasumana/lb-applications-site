@@ -2,6 +2,7 @@ import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import Hero from '@/components/ui/perspective-tunnel-hero'
 import { Bookshelf } from '@/components/ui/beui-bookshelf'
+import Team from '@/components/ui/shadcn-studio-team-section-01'
 import ApplyForm, { startWith } from './ApplyForm'
 import Booklet from './Booklet'
 import { bookletOf, daysLeft, FNS, OFFICE, SITE, type Fn } from './site'
@@ -122,7 +123,7 @@ export default function App() {
         <section id="team" className="band grey">
           <div className="wrap">
             <h2>Meet the Executive Board.</h2>
-            <ul className="team">{[{ lcvp: SITE.lcp, name: 'LCP' }, ...FNS.map(f => ({ lcvp: f.lcvp, name: 'LCVP ' + f.name }))].map(m => <li key={m.name}><b>{m.lcvp}</b><span>{m.name}</span></li>)}</ul>
+            <Team className="mt-14" teamMembers={[{ ...SITE.lcp, role: 'LCP' }, ...FNS.map(f => ({ name: f.lcvp, role: 'LCVP ' + f.name, image: f.photo, href: f.linkedin }))]} />
           </div>
         </section>
 

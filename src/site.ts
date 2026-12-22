@@ -1,14 +1,14 @@
 // Typed access to public/config.js.
 export type Fn = {
   id: string; office: 'fo' | 'bo'; name: string; full: string; lcvp: string; about: string
-  phone?: string; email?: string; roles?: { name: string; places: number }[]
+  photo?: string; linkedin?: string; phone?: string; email?: string; roles?: { name: string; places: number }[]
 }
 export type Question = {
   id: string; type: 'function' | 'role' | 'choice' | 'text' | 'email' | 'tel' | 'url' | 'long'
   label: string; hint?: string; required?: boolean; auto?: string; place?: string; options?: string[]
 }
 type Site = {
-  firebase: { projectId: string; apiKey: string }; closes: string; lcp: string; photos: string[]; functions: Fn[]; questions: Question[]
+  firebase: { projectId: string; apiKey: string }; closes: string; lcp: { name: string; image?: string; href?: string }; photos: string[]; functions: Fn[]; questions: Question[]
   timeline: { date: string; what: string; more: string }[]
 }
 export const SITE = (window as unknown as { SITE: Site }).SITE

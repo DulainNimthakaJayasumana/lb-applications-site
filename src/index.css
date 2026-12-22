@@ -82,10 +82,6 @@
   .dates b { font-size: clamp(36px, 3.7vw, 46px); font-weight: 600; letter-spacing: -.04em; white-space: nowrap }
   .dates h3 { font-size: 19px; margin: 10px 0 6px }
   .dates p { font-size: 15px; color: #a1a1a6 }
-  .team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; margin-top: 56px }
-  .team li { border-top: var(--hair); padding: 18px 0 30px }
-  .team b { display: block; font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em }
-  .team span { font-size: 14px; color: var(--soft) }
 
   .closing { text-align: center; padding: clamp(88px, 12vw, 160px) 22px; background: center / cover }
   .closing .sub { color: var(--ink); margin: 12px 0 28px }
@@ -167,7 +163,6 @@
     .tiles { grid-template-columns: 1fr; gap: 14px }
     .tile { padding: 24px }
     .dates { grid-template-columns: 1fr; gap: 24px }
-    .team { grid-template-columns: 1fr 1fr; gap: 0 18px }
     .foot { grid-template-columns: 1fr 1fr }
     .foot > :first-child { grid-column: 1 / -1 }
     .legal { flex-direction: column; align-items: center }
