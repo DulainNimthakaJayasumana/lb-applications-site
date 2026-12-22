@@ -94,14 +94,13 @@ function letter(name, fn, role) {
   // Applicants type their own name, so only letters go into the email.
   const first = (name.trim().split(/\s+/)[0] || '').replace(/[^\p{L}\p{M}'-]/gu, '').slice(0, 30) || 'there'
   const safe = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  const booklet = `${SITE}/#read-${fn.id}`, tel = fn.phone.replace(/[^\d+]/g, '')
+  const tel = fn.phone.replace(/[^\d+]/g, '')
   const lines = [`Thank you for applying to join the Leadership Body. We have received your application for ${fn.name}${role ? ` (${role})` : ''}.`,
-    `The next step is your interview. Interviews run from ${INTERVIEWS}, and I will contact you to set your time.`,
-    `Before we meet, take another look at the ${fn.name} booklet. It covers the roles and what we look for.`]
+    `The next step is your interview. Interviews run from ${INTERVIEWS}, and I will contact you to set your time.`]
   const p = 'margin:0 0 18px;font-size:16px;line-height:1.55;color:#1d1d1f', a = 'color:#0066cc;text-decoration:underline'
   return {
     subject: `We received your application for ${fn.name}`,
-    text: [`Hi ${first},`, ...lines, booklet, 'See you at the interview!', `Best regards,\n${fn.lcvp}\nLCVP ${fn.name} (Term 2027/28)\nAIESEC in University of Sri Jayewardenepura\nMobile: ${fn.phone}\nLinkedIn: ${fn.linkedin}\nWebsite: www.aiesec.lk`].join('\n\n'),
+    text: [`Hi ${first},`, ...lines, 'See you at the interview!', `Best regards,\n${fn.lcvp}\nLCVP ${fn.name} (Term 2027/28)\nAIESEC in University of Sri Jayewardenepura\nMobile: ${fn.phone}\nLinkedIn: ${fn.linkedin}\nWebsite: www.aiesec.lk`].join('\n\n'),
     html: `<!DOCTYPE html><html lang="en"><body style="margin:0;padding:0;background:#f5f5f7">
 <div style="display:none;max-height:0;overflow:hidden">Thank you for applying. Interviews run from ${INTERVIEWS}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7"><tr><td align="center" style="padding:24px 12px">
@@ -111,7 +110,6 @@ function letter(name, fn, role) {
 <h1 style="margin:0 0 22px;font-size:26px;line-height:1.2;letter-spacing:-.02em;color:#1d1d1f">We received your application.</h1>
 <p style="${p}">Hi ${safe(first)},</p>
 ${lines.map(l => `<p style="${p}">${safe(l)}</p>`).join('\n')}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0"><tr><td style="background:#0071e3;border-radius:22px"><a href="${booklet}" style="display:inline-block;padding:12px 24px;font-size:16px;color:#ffffff;text-decoration:none">Read the ${safe(fn.name)} booklet</a></td></tr></table>
 <p style="${p}">See you at the interview!</p>
 </td></tr>
 <tr><td style="padding:8px 36px 36px;font-size:14px;line-height:1.6;color:#1d1d1f">
