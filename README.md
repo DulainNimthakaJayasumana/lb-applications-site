@@ -32,6 +32,10 @@ Applications arrive in the `applications` collection. The rules stop accepting t
 
 The real emails are left out of `firestore.rules` because this repository is public. `firebase deploy` would replace the published rules with this copy and lock the team out, so change rules in the console.
 
+## Emails to applicants
+
+See [emails/README.md](emails/README.md).
+
 ## Add a booklet
 
 A landscape 16:9 PDF whose first page is the cover. Needs Python with PyMuPDF and Pillow.

@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node test.cjs",
-    "test:rules": "npx firebase-tools@14 emulators:exec --only firestore --project demo-lb \"node rules-test.mjs\""
+    "test:rules": "npx firebase-tools@14 emulators:exec --only firestore --project demo-lb \"node rules-test.mjs && node emails/test.mjs\""
   },
   "dependencies": {
     "clsx": "^2.1.1",
