@@ -20,7 +20,7 @@ for (const file of ['firestore.rules', 'firestore.private.rules'].filter(f => fs
 const mail = fs.readFileSync(__dirname + '/emails/Code.gs', 'utf8'), box = {}; vm.runInNewContext(mail + ';out.L = LCVPS', { out: box });
 const words = fs.readFileSync(__dirname + '/public/email/letter.js', 'utf8');
 assert.ok(mail.includes(words.slice(words.indexOf('function letter'))), 'emails/Code.gs needs the newest public/email/letter.js');
-const pickOut = f => ({ id: f.id, name: f.name, lcvp: f.lcvp, phone: f.phone, linkedin: f.linkedin, roles: f.roles.map(r => r.name || r) });
+const pickOut = f => ({ id: f.id, name: f.name, full: f.full, lcvp: f.lcvp, phone: f.phone, linkedin: f.linkedin, roles: f.roles.map(r => r.name || r) });
 assert.equal(JSON.stringify(Object.values(box.L).map(pickOut)), JSON.stringify(win.SITE.functions.map(pickOut)), 'emails/Code.gs and public/config.js differ');
 assert.ok(words.includes(`'${win.SITE.timeline.find(t => t.what === 'Interviews').date}uary'`), 'interview dates in public/email/letter.js');
 console.log('ok');
