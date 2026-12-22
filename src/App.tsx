@@ -145,7 +145,7 @@ export default function App() {
           <nav aria-labelledby="ft-part"><h2 id="ft-part">Take part</h2><a href="#apply">Apply now</a><a href="#timeline">Timeline</a><a href="#team">Executive Board</a></nav>
           <div role="group" aria-labelledby="ft-contact"><h2 id="ft-contact">Contact</h2>{CONTACTS.map(c => <p key={c.role}><b>{c.name}</b> {c.role}{c.phone && <WhatsApp phone={c.phone} />}</p>)}</div>
         </div>
-        <div className="legal"><strong>Made with 💙 by EB 27.28</strong></div>
+        <div className="legal"><a href="https://www.linkedin.com/in/dulain-jayasumana" target="_blank" rel="noreferrer"><strong>Made with 💙 by EB 27.28</strong></a></div>
       </div></footer>
     </div>
 
