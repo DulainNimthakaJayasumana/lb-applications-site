@@ -19,16 +19,5 @@ const texts = import.meta.glob<string[][]>('./booklets/*.json', { eager: true, i
 /** The text of each slide in a function's booklet, or undefined until scripts/add-booklet.py has been run for it. */
 export const bookletOf = (id: string) => texts[`./booklets/${id}.json`]
 
-// Applicants read a function's booklet to the last page before they can apply for it.
-const READ = 'usj-lb-2728-read'
-const read = new Set<string>()
-try { for (const id of JSON.parse(localStorage.getItem(READ) || '[]')) read.add(id) } catch { /* private mode or damaged */ }
-export const hasRead = (id: string) => read.has(id)
-export const mustRead = (id?: string) => !!id && !!bookletOf(id) && !read.has(id)
-export function markRead(id: string) {
-  read.add(id)
-  try { localStorage.setItem(READ, JSON.stringify([...read])) } catch { /* private mode */ }
-}
-
 /** Whole days left before applications close: 0 on the last day, negative once closed. */
 export const daysLeft = () => Math.floor((Date.parse(SITE.closes + 'T23:59:59+05:30') - Date.now()) / 864e5)

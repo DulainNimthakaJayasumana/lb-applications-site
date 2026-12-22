@@ -5,7 +5,7 @@ import { Bookshelf } from '@/components/ui/beui-bookshelf'
 import Team from '@/components/ui/shadcn-studio-team-section-01'
 import ApplyForm, { startWith } from './ApplyForm'
 import Booklet from './Booklet'
-import { bookletOf, daysLeft, FNS, markRead, OFFICE, SITE, type Fn } from './site'
+import { bookletOf, daysLeft, FNS, OFFICE, SITE, type Fn } from './site'
 
 const CLOTH = ['#ffffff', '#1d1d1f', '#b9d6f8', '#037ef3']
 const OFFICES = ['fo', 'bo'] as const
@@ -45,7 +45,7 @@ function Shelf() {
   return <section id="booklets" className="band grey">
     <div className="wrap">
       <h2>The booklets.</h2>
-      <p className="sub">Roles, skills and dates for each function. Read yours before you apply.</p>
+      <p className="sub">Roles, skills and dates for each function.</p>
       {rows.map((row, r) => <div className="shelf" key={r}>
         <Bookshelf value={open} onValueChange={setOpen} sound={sound} height={narrow ? 236 : 360} coverRatio={640 / 720} gap={narrow ? 2 : 4}
           labels={{ label: rows.length > 1 ? OFFICE[row[0].office] + ' booklets' : 'Booklets' }}
@@ -83,7 +83,6 @@ export default function App() {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href="#apply"],a[href^="#read-"]')
     if (!a) return
     if (a.dataset.fn) startWith(a.dataset.fn)
-    if (a.dataset.fn && a.closest('.tile')) markRead(a.dataset.fn) // Apply on a function's own box goes straight to the form
     if (reading) { e.preventDefault(); location.replace(a.hash) } // swap the booklet for the form, so Back leaves both
     else openedHere.current = true
   }

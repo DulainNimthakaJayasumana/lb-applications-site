@@ -1,6 +1,6 @@
 // The application form: one question per screen, saved on this device after every keystroke.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { daysLeft, FNS, mustRead, SITE, type Question } from './site'
+import { daysLeft, FNS, SITE, type Question } from './site'
 
 const QS = SITE.questions, KEY = 'usj-lb-2728'
 type Draft = { id: string; at: number; a: Record<string, string> }
@@ -92,8 +92,6 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
   }
 
   // Covers every way in: an Apply link, a choice in the form, or an old draft.
-  const unread = !sent && mustRead(a.first_choice)
-  useLayoutEffect(() => { if (unread) location.replace('#read-' + a.first_choice) }, [unread, a.first_choice])
   useLayoutEffect(() => {
     dlg.current!.showModal()
     return () => clearTimeout(timer.current)

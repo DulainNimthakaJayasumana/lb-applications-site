@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import Book, { type BookHandle } from '@/components/ui/book-slider'
-import { bookletOf, hasRead, markRead, type Fn } from './site'
+import { bookletOf, type Fn } from './site'
 
 const nn = (n: number) => String(n).padStart(2, '0')
 
@@ -31,15 +31,13 @@ export default function Booklet({ fn, onClose }: { fn: Fn; onClose: () => void }
     : [<img src={`covers/${fn.id}.webp`} alt="" draggable={false} />, ...inside.flatMap(n => [img(n, 'L'), img(n, 'R')]), <div className="back"><img src="logo.png" alt="" draggable={false} /></div>]
   const end = single ? last : last + 1
   const words = text[slide]
-  const [done, setDone] = useState(hasRead(fn.id))
-  useEffect(() => { if (slide >= last) { markRead(fn.id); setDone(true) } }, [slide, last, fn.id])
 
   return (
     <dialog ref={dlg} id="reader" aria-label={`${fn.name} booklet`} onCancel={e => { e.preventDefault(); onClose() }}
       onKeyDown={e => { if (e.key === 'ArrowRight') book.current?.pageFlip()?.flipNext(); if (e.key === 'ArrowLeft') book.current?.pageFlip()?.flipPrev() }}>
       <div className="reader-top">
         <h2>{fn.name}</h2>
-        {done ? <a className="btn main" href="#apply" data-fn={fn.id}>Apply now</a> : <span className="fine">Read to the last page to apply</span>}
+        <a className="btn main" href="#apply" data-fn={fn.id}>Apply now</a>
         <button className="btn square" onClick={onClose} aria-label="Close the booklet"><X aria-hidden /></button>
       </div>
       <div className="reader-stage">
