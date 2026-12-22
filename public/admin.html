@@ -32,6 +32,7 @@
   header button { color: var(--blue); min-height: 44px; white-space: nowrap; font-size: 14px }
   main { width: min(100% - 44px, 1160px); margin: 0 auto; padding: 44px 0 80px }
   main > h1 { font-size: clamp(34px, 5vw, 52px) }
+  .lead { font-size: 19px; color: var(--soft); margin-top: 8px }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 28px 0 }
   .stats div { background: var(--grey); border-radius: 18px; padding: 20px 22px }
   .stats b { display: block; font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1.15 }
@@ -88,11 +89,15 @@
 <div id="app" hidden>
   <header><img src="logo.png" alt="AIESEC in USJ" width="60" height="31"><span id="who"></span><button id="out">Sign out</button></header>
   <main>
-    <h1>Applications</h1>
+    <h1 id="hello"></h1>
+    <p class="lead" id="view"></p>
     <div class="stats" id="stats"></div>
+    <section id="by">
     <h2 id="bh">By function</h2>
     <p class="note">Every application is counted, so someone who applies for two functions counts in both. Select a function to see only its applicants.</p>
     <div id="bars" role="group" aria-labelledby="bh"></div>
+    </section>
+    <section id="list">
     <h2 id="lh">Applicants</h2>
     <div class="tools">
       <input id="find" type="search" placeholder="Search name, email, faculty…" aria-label="Search applicants">
@@ -102,6 +107,7 @@
     </div>
     <table aria-labelledby="lh"><thead><tr><th>Name</th><th>Function</th><th>Role</th><th>Year</th><th>Sent</th></tr></thead><tbody id="rows"></tbody></table>
     <p id="status" role="status"></p>
+    </section>
   </main>
 </div>
 <dialog id="one" aria-labelledby="oneh"></dialog>
@@ -113,13 +119,41 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
 import { collection, deleteDoc, doc, getDocs, getFirestore, orderBy, query } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
 
-const { firebase, functions, questions, closes } = window.SITE
+const { firebase, functions, questions, closes, lcp } = window.SITE
 const app = initializeApp({ ...firebase, authDomain: firebase.projectId + '.firebaseapp.com' })
 const auth = getAuth(app), db = getFirestore(app)
 const $ = id => document.getElementById(id)
 const OWNER = 'dulain@aiesec.net' // the only one who can delete. The database rules check this too.
 const HELLO = $('msg').textContent
 let all = []
+
+// Whose function to open first. This page is public, so emails are only here as the start of their SHA-256 code.
+// This gives no access: the database rules decide that. Someone who is not listed gets the overall view.
+const TEAM = {
+  'lcp': '26bf052896d4 5499c7e3580e',
+  'igv-b2b': '03a4fc5e1859 83ba0d82fd66',
+  'igv-cxp': 'd2b55bccf2ea 0df0c1c970a2',
+  'igv-mir': 'bf387403d7e6 0c0964055997',
+  'igt-b2b': '67b8d564878f c85832343807',
+  'igt-mir': '4d11eda31dfd 4ae9f41fd28f',
+  'ogv-b2c': '4cd9185013ce c09c954bdb05',
+  'ogv-ps': '4d099d1fbf66 ce39485e3cfd',
+  'ogta': 'be65de961ca1 b8eafc67dd76',
+  'ogte': '108686c4cdc5 df0cec1fc8a2',
+  'bd': 'c3589e962663 158d11aa8618',
+  'fnl': '990cd727db82 27937071029d',
+  'mkt': 'bec107f62aa6 150c4215e14b',
+  'tm': '3c12025215de 5b297fd28807',
+  'ed': '245d4442cba5 43bba448ed1a',
+  'pr-im': 'b7ed95fd7360 7ba4af6622a1',
+}
+async function whoIs(email) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase()))
+  const code = Array.from(new Uint8Array(bytes).slice(0, 6), b => b.toString(16).padStart(2, '0')).join('')
+  const id = Object.keys(TEAM).find(k => TEAM[k].split(' ').includes(code))
+  return { name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
+}
+const greeting = hour => hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening'
 
 // Applicants' answers only ever go in as text, never as HTML.
 function el(tag, props = {}, ...kids) {
@@ -154,9 +188,15 @@ async function load(user) {
   $('again').disabled = true
   try {
     const found = await getDocs(query(collection(db, 'applications'), orderBy('sent_at', 'desc')))
+    const { name, own } = await whoIs(user.email)
     if (auth.currentUser !== user) return // signed out while loading
     all = found.docs.map(d => ({ ...d.data(), id: d.id, sent_at: d.data().sent_at.toDate() }))
     $('who').textContent = user.email
+    $('hello').textContent = `${greeting(+colombo(new Date(), { hour: 'numeric', hourCycle: 'h23' }))}${name ? ', ' + name.split(' ')[0] : ''}.`
+    if ($('app').hidden) { // just signed in, so start on their own function. Refresh keeps whatever they are looking at.
+      $('fn').value = own; $('find').value = ''
+      $(own ? 'by' : 'list').before($(own ? 'list' : 'by'))
+    }
     $('gate').hidden = true; $('app').hidden = false
     draw()
   } catch (e) {
@@ -178,11 +218,15 @@ const shown = () => {
 
 function draw() {
   const count = (key, name) => all.filter(a => a[key] === name).length
+  const fn = functions.find(f => f.name === $('fn').value), mine = fn ? all.filter(a => a.first_choice === fn.name) : all
+  const roles = fn?.roles?.map(r => r.name)
+  $('view').textContent = fn ? `Here are the ${fn.name} applications.` : 'Here are all the applications.'
+  $('lh').textContent = fn ? fn.name + ' applicants' : 'All applicants'
   const left = Math.floor((Date.parse(closes + 'T23:59:59+05:30') - Date.now()) / 864e5)
   $('stats').replaceChildren(...[
-    [all.length, all.length === 1 ? 'application' : 'applications'],
-    [all.filter(a => day(a.sent_at) === day(new Date())).length, 'sent today'],
-    [`${functions.filter(f => count('first_choice', f.name)).length} of ${functions.length}`, 'functions with applications'],
+    [mine.length, (fn ? fn.name + ' ' : '') + (mine.length === 1 ? 'application' : 'applications')],
+    [mine.filter(a => day(a.sent_at) === day(new Date())).length, 'sent today'],
+    roles ? [`${roles.filter(r => mine.some(a => a.role === r)).length} of ${roles.length}`, 'roles with applications'] : [`${functions.filter(f => count('first_choice', f.name)).length} of ${functions.length}`, 'functions with applications'],
     [Math.max(0, left), left < 0 ? 'days left, applications are closed' : left === 1 ? 'day left to apply' : 'days left to apply'],
   ].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('span', { textContent: t }))))
 
@@ -201,7 +245,7 @@ function draw() {
   $('rows').replaceChildren(...list.map(a => el('tr', { onclick: () => open(a) },
     el('td', {}, el('button', { type: 'button', textContent: a.name })), el('td', { textContent: a.first_choice }), el('td', { textContent: a.role }),
     el('td', { textContent: a.year }), el('td', { textContent: when(a.sent_at) }))))
-  $('status').textContent = !all.length ? 'No applications yet.' : !list.length ? 'Nobody matches this search.' : `Showing ${list.length} of ${all.length}.`
+  $('status').textContent = !mine.length ? `No ${fn ? fn.name + ' ' : ''}applications yet.` : !list.length ? 'Nobody matches this search.' : `Showing ${list.length} of ${mine.length}.`
 }
 
 // The first applications also had a second choice, so it is still shown when there is one.
