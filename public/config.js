@@ -7,7 +7,7 @@ window.SITE = {
   // From the booklet. `closes` drives the "days left" line and is the end of that day in Sri Lanka. Change it in firestore.rules too.
   closes: '2027-01-01',
   timeline: [
-    { date: '22nd Dec', what: 'Applications open', more: 'Pick a function, read its booklet and fill in the form.' },
+    { date: '23rd Dec', what: 'Applications open', more: 'Pick a function, read its booklet and fill in the form.' },
     { date: '1st Jan', what: 'Applications close', more: 'Send your application before the day ends.' },
     { date: '1st to 7th Jan', what: 'Interviews', more: 'You get a 20 minute slot with the LCVP, with functional and general questions.' },
     { date: '8th Jan', what: 'Announcement', more: 'The new Leadership Body is announced.' }
