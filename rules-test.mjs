@@ -36,6 +36,12 @@ const ask = async (email, fn) => {
 }
 const fns = [...new Set([...Object.values(access).filter(f => f !== 'all'), 'Another function'])], ids = {}
 for (const f of fns) assert.equal(await send(ids[f] = newId(), { ...good, first_choice: f }), 200)
+const markAs = async (by, f, more = {}, id = ids[f]) => (await fetch(`${host}${db}:commit`, { method: 'POST', headers: { Authorization: 'Bearer ' + token({ email: by, email_verified: true }), 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{
+  update: { name: `${db}/emails/${id}`, fields: Object.fromEntries(Object.entries({ first_choice: f, by, ...more }).map(([k, v]) => [k, { stringValue: v }])) }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }) })).status
+for (const email of emails) for (const f of fns) assert.equal(await markAs(email, f), access[email] === 'all' || f === access[email] ? 200 : 403, `${email} marking ${f} as emailed`)
+for (const email of emails) for (const f of fns.filter(f => f !== 'Another function' || access[email] === 'all')) assert.equal(await as({ email, email_verified: true }, `/emails/${ids[f]}`), access[email] === 'all' || f === access[email] ? 200 : 403, `${email} seeing ${f} emails`)
+{ const [e] = emails, f = access[e] === 'all' ? fns[0] : access[e]
+  assert.equal(await markAs(e, f, { by: 'someone@else.com' }), 403); assert.equal(await markAs(e, f, { note: 'x' }), 403); assert.equal(await markAs(e, f, {}, newId()), 403, 'no such application'); assert.equal(await markAs('x' + e, f), 403) }
 for (const email of emails) {
   const all = access[email] === 'all', everything = await ask(email)
   if (all) assert.ok(fns.every(f => everything.includes(f)), `${email} reads everything`); else assert.equal(everything, 403, `${email} cannot read everything`)

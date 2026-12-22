@@ -7,6 +7,12 @@ rules_version = '2';
 // change them here too. `npm test` checks that both match.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Who can read the applications, at /admin: 'all' of them, or only those for one function (its name in public/config.js).
+    function access() { return { 'overall-emails-are-in-the-console@example.com': 'all', 'function-emails-are-in-the-console@example.com': 'Marketing' }; }
+    function email() { return request.auth.token.email.lower(); }
+    function team() { return request.auth != null && request.auth.token.email_verified == true && email() in access(); }
+    function sees(fn) { return team() && (access()[email()] == 'all' || fn == access()[email()]); }
+
     match /applications/{id} {
       function required() { return ['first_choice', 'role', 'name', 'email', 'phone', 'faculty', 'year', 'current_role', 'why', 'experience', 'idea', 'hours']; }
       function optional() { return ['cv']; }
@@ -23,17 +29,20 @@ service cloud.firestore {
       // Midnight in Sri Lanka at the end of 1 January 2027.
       function open() { return request.time < timestamp.value(1798828200000); }
 
-      // Who can read the applications, at /admin: 'all' of them, or only those for one function (its name in public/config.js).
-      function access() { return { 'overall-emails-are-in-the-console@example.com': 'all', 'function-emails-are-in-the-console@example.com': 'Marketing' }; }
-      function email() { return request.auth.token.email.lower(); }
-      function team() { return request.auth != null && request.auth.token.email_verified == true && email() in access(); }
-
       // The id is a long random number that only the applicant's own device knows, so sending again
       // after a lost connection replaces their application instead of adding a second one.
       allow create, update: if id.matches('[0-9a-f]{32}') && open() && valid(request.resource.data);
-      allow read: if team() && (access()[email()] == 'all' || resource.data.first_choice == access()[email()]);
+      allow read: if sees(resource.data.first_choice);
       // Only the LCP and the LCVP Marketing can delete an application, from /admin, with their AIESEC accounts.
       allow delete: if team() && email() in ['the-lcp-email-is-in-the-console@example.com', 'dulain@aiesec.net'];
+    }
+
+    // Which applicants have had the "we received your application" email, under the same id as their application.
+    match /emails/{id} {
+      function sent() { return request.resource.data; }
+      allow read: if sees(resource.data.first_choice);
+      allow create, update: if sees(sent().first_choice) && sent().keys().hasOnly(['first_choice', 'by', 'at']) && sent().by == email() && sent().at == request.time
+        && get(/databases/$(database)/documents/applications/$(id)).data.first_choice == sent().first_choice;
     }
   }
 }

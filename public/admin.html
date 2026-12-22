@@ -22,6 +22,10 @@
   .btn.quiet { background: none; color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue) }
   .btn.delete { background: none; color: #c5221f; box-shadow: inset 0 0 0 1px #c5221f }
   .btn.delete:hover { background: #c5221f; color: #fff }
+  .mail { background: var(--grey); border-radius: 18px; padding: 18px 20px; margin-top: 18px }
+  .mail p { margin-bottom: 12px }
+  .mail p:last-child { margin: 12px 0 0 }
+  .mail p:empty, .mail p:only-child { margin: 0 }
   .btn[disabled] { opacity: .5; cursor: default }
   #gate { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center }
   #gate h1 { font-size: clamp(36px, 6vw, 56px); margin-top: 14px }
@@ -62,7 +66,8 @@
   dl { margin-top: 18px }
   dt { font-size: 14px; color: var(--soft); border-top: var(--hair); padding-top: 12px }
   dd { margin: 2px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere }
-  a { color: var(--blue) }
+  a, .link { color: var(--blue) }
+  .link { text-decoration: underline; padding: 0 }
   @media (max-width: 760px) {
     .stats { grid-template-columns: 1fr 1fr; gap: 10px }
     .stats div { padding: 16px }
@@ -77,6 +82,7 @@
   }
 </style>
 <script src="config.js"></script>
+<script src="email/letter.js"></script>
 </head>
 <body>
 <div id="gate">
@@ -105,7 +111,7 @@
       <button class="btn quiet" id="again">Refresh</button>
       <button class="btn" id="csv">Download for Excel</button>
     </div>
-    <table aria-labelledby="lh"><thead><tr><th>Name</th><th>Function</th><th>Role</th><th>Year</th><th>Sent</th></tr></thead><tbody id="rows"></tbody></table>
+    <table aria-labelledby="lh"><thead><tr><th>Name</th><th>Function</th><th>Role</th><th>Year</th><th>Sent</th><th>Email</th></tr></thead><tbody id="rows"></tbody></table>
     <p id="status" role="status"></p>
     </section>
   </main>
@@ -116,15 +122,17 @@
 // The page itself holds no applications and no list of who may see them.
 // The database checks the signed-in email (see firestore.rules) and refuses everyone else.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
-import { collection, deleteDoc, doc, getDocs, getFirestore, query, where } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
+import { collection, deleteDoc, doc, getDocs, getFirestore, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js'
 
 const { firebase, functions, questions, closes, lcp } = window.SITE
 const app = initializeApp({ ...firebase, authDomain: firebase.projectId + '.firebaseapp.com' })
 const auth = getAuth(app), db = getFirestore(app)
 const $ = id => document.getElementById(id)
 const HELLO = $('msg').textContent
-let all = [], canDelete = false
+let all = [], canDelete = false, sender = '' // the function this account may send emails for
+let emailed = null // when each applicant got the email, or null while the database does not share that
+let pass = null // permission to send from this person's Gmail, kept only in this tab
 
 // Whose applications to load. This page is public, so emails are only here as the start of their SHA-256 code.
 // This gives no access: the database rules decide that.
@@ -154,7 +162,8 @@ async function whoIs(email) {
   const deletes = ['lcp', 'mkt'].some(k => TEAM[k].startsWith(code))
   // The other LCVPs only get their own function. Someone who is not listed asks for everything, and the database refuses.
   const everyone = !id || ['lcp', 'mkt', 'tm'].includes(id)
-  return { deletes, everyone, name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
+  const sends = TEAM[id]?.startsWith(code) ? id : '' // emails come from AIESEC accounts
+  return { deletes, everyone, sends, name: id === 'lcp' ? lcp.name : functions.find(f => f.id === id)?.lcvp, own: functions.find(f => f.id === id)?.name || '' }
 }
 const greeting = hour => hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening'
 
@@ -169,7 +178,7 @@ const day = date => colombo(date, { dateStyle: 'short' })
 const when = date => colombo(date, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const title = (q, a) => q.label.replace('{fn}', () => a.first_choice).replace('Hi {name}, what', 'What')
 
-function gate(text) { all = []; $('rows').replaceChildren(); $('one').close(); $('app').hidden = true; $('gate').hidden = false; $('msg').textContent = text; $('in').disabled = false }
+function gate(text) { all = []; pass = null; $('rows').replaceChildren(); $('one').close(); $('app').hidden = true; $('gate').hidden = false; $('msg').textContent = text; $('in').disabled = false }
 
 const WHY = {
   'auth/popup-closed-by-user': HELLO, 'auth/cancelled-popup-request': HELLO,
@@ -190,12 +199,15 @@ onAuthStateChanged(auth, user => { if (user) load(user); else gate(HELLO) })
 async function load(user) {
   $('again').disabled = true
   try {
-    const { name, own, everyone, deletes } = await whoIs(user.email)
-    const found = await getDocs(query(collection(db, 'applications'), ...(everyone ? [] : [where('first_choice', '==', own)])))
+    const { name, own, everyone, deletes, sends } = await whoIs(user.email)
+    const read = from => getDocs(query(collection(db, from), ...(everyone ? [] : [where('first_choice', '==', own)])))
+    const [found, mails] = await Promise.all([read('applications'), read('emails').catch(e => { console.error(e) })])
     if (auth.currentUser !== user) return // signed out while loading
     all = found.docs.map(d => ({ ...d.data(), id: d.id, sent_at: d.data().sent_at.toDate() })).sort((a, b) => b.sent_at - a.sent_at)
     $('who').textContent = user.email
     canDelete = deletes
+    sender = functions.find(f => f.id === sends)?.name || ''
+    emailed = mails ? new Map(mails.docs.map(d => [d.id, d.data().at.toDate()])) : null
     $('by').hidden = $('fn').hidden = !everyone
     $('hello').textContent = `${greeting(+colombo(new Date(), { hour: 'numeric', hourCycle: 'h23' }))}${name ? ', ' + name.split(' ')[0] : ''}.`
     if ($('app').hidden) { // just signed in, so start on their own function. Refresh keeps whatever they are looking at.
@@ -249,7 +261,7 @@ function draw() {
   const list = shown()
   $('rows').replaceChildren(...list.map(a => el('tr', { onclick: () => open(a) },
     el('td', {}, el('button', { type: 'button', textContent: a.name })), el('td', { textContent: a.first_choice }), el('td', { textContent: a.role }),
-    el('td', { textContent: a.year }), el('td', { textContent: when(a.sent_at) }))))
+    el('td', { textContent: a.year }), el('td', { textContent: when(a.sent_at) }), el('td', { textContent: mailState(a) }))))
   $('status').textContent = !mine.length ? `No ${fn ? fn.name + ' ' : ''}applications yet.` : !list.length ? 'Nobody matches this search.' : `Showing ${list.length} of ${mine.length}.`
 }
 
@@ -264,10 +276,60 @@ function answer(q, text) {
   if (q.type === 'url' && /^https?:\/\//i.test(text)) return link(text)
   return text
 }
+const mailState = a => !emailed ? '' : emailed.has(a.id) ? 'Emailed ' + when(emailed.get(a.id)) : 'Not emailed'
+const OK_EMAIL = /^[\w.+%-]+@[\w-]+(\.[\w-]+)+$/ // exactly one address
+/** The "we received your application" email, for when the automatic one did not go out. */
+function mailBox(a) {
+  const f = functions.find(f => f.name === a.first_choice), to = a.email.trim()
+  if (!f || sender !== f.name) return [el('p', { className: 'note', textContent: [mailState(a), f && `Only ${f.lcvp} can send this email, signed in with their AIESEC account.`].filter(Boolean).join('. ') })]
+  if (!OK_EMAIL.test(to)) return [el('p', { className: 'note', textContent: 'This email address does not look right, so nothing can be sent to it.' })]
+  const state = el('p', { textContent: mailState(a) || 'Send the “We received your application” email.' }), note = el('p', { className: 'note', role: 'alert' })
+  const mail = letter(a.name, f, f.roles?.some(r => r.name === a.role) ? a.role : '')
+  const label = () => emailed?.has(a.id) ? 'Send the email again' : 'Send the email'
+  const done = async () => {
+    try {
+      await setDoc(doc(db, 'emails', a.id), { first_choice: a.first_choice, by: auth.currentUser.email.toLowerCase(), at: serverTimestamp() })
+      emailed?.set(a.id, new Date())
+      note.textContent = `Sent to ${to}.`
+    } catch (e) { console.error(e); note.textContent = `Sent to ${to}, but this could not be saved here. Publish the newest rules in the Firebase console.` }
+    state.textContent = mailState(a) || 'Sent.'; button.textContent = label(); draw()
+  }
+  const button = el('button', { className: 'btn', type: 'button', textContent: label(), onclick: async () => {
+    if (emailed?.has(a.id) && !confirm(`${a.name} already has this email. Send it again?`)) return
+    button.disabled = true; note.textContent = 'Sending…'
+    try { await sendMail(to, f, mail) } catch (e) {
+      console.error(e)
+      pass = null
+      // Always works, because the person sends it from Gmail themselves. It has the words without the picture.
+      const gmail = 'https://mail.google.com/mail/?' + new URLSearchParams({ authuser: auth.currentUser.email, view: 'cm', fs: '1', to, su: mail.subject, body: mail.text })
+      note.replaceChildren('Google did not let this page send it. ', el('a', { href: gmail, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open it in Gmail' }), ', press Send there, then ',
+        el('button', { className: 'link', type: 'button', textContent: 'mark it as sent', onclick: done }), '.')
+      return
+    } finally { button.disabled = false }
+    await done()
+  } })
+  return [state, button, note]
+}
+async function sendMail(to, f, { subject, text, html }) {
+  if (!pass || pass.until < Date.now()) {
+    const google = new GoogleAuthProvider()
+    google.addScope('https://www.googleapis.com/auth/gmail.send')
+    google.setCustomParameters({ login_hint: auth.currentUser.email })
+    const asked = await reauthenticateWithPopup(auth.currentUser, google) // refuses any other account
+    pass = { token: GoogleAuthProvider.credentialFromResult(asked).accessToken, until: Date.now() + 50 * 6e4 }
+  }
+  const b64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(''))
+  const part = (type, s) => `--lb\r\nContent-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(s).replace(/.{76}/g, '$&\r\n')}\r\n`
+  const raw = `From: "${f.lcvp}" <${auth.currentUser.email}>\r\nTo: ${to}\r\nSubject: ${subject}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=lb\r\n\r\n${part('text/plain', text)}${part('text/html', html)}--lb--`
+  const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + pass.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw: b64(raw).replace(/\+/g, '-').replace(/\//g, '_') }) })
+  if (!r.ok) throw Error(`${r.status} ${await r.text()}`)
+}
 function open(a) {
   $('one').replaceChildren(
     el('div', { className: 'top' }, el('h2', { id: 'oneh', textContent: a.name }), el('button', { className: 'x', type: 'button', textContent: '×', ariaLabel: 'Close', onclick: () => $('one').close() })),
     el('p', { className: 'note', textContent: `${a.first_choice}, ${a.role}. Sent ${when(a.sent_at)}.` }),
+    el('div', { className: 'mail' }, ...mailBox(a)),
     el('dl', {}, ...asked().flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])),
     ...(canDelete ? [el('button', { className: 'btn delete', type: 'button', textContent: 'Delete this application', onclick: e => remove(a, e.target) }), el('p', { id: 'gone', className: 'note', role: 'alert' })] : []))
   $('one').showModal()

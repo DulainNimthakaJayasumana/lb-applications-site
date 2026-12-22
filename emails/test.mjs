@@ -8,11 +8,12 @@ const host = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-lb/
 const access = Object.fromEntries([...readFileSync(process.env.RULES || 'firestore.rules', 'utf8').matchAll(/'([^'\s]+@[^'\s]+)': '([^']+)'/g)].map(m => [m[1], m[2]]))
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url')
 const store = {}, sent = [], calls = []
-let quota = 100, user = 'dulain@aiesec.net', dbUser = Object.keys(access).find(e => access[e] === 'Marketing') || user
+const dulain = 'dulain@aiesec.net', marketing = Object.keys(access).find(e => access[e] === 'Marketing') || dulain
+let quota = 100, user = marketing, dbUser = marketing
 const g = vm.createContext({
   console: { error() {}, log() {} },
   Session: { getEffectiveUser: () => ({ getEmail: () => user }) },
-  Utilities: { DigestAlgorithm: {}, computeDigest: (_, s) => [...new Int8Array(createHash('sha256').update(s).digest())] },
+  Utilities: { DigestAlgorithm: {}, computeDigest: (_, s) => [...new Int8Array(createHash('sha256').update(s === marketing ? dulain : s).digest())] },
   LockService: { getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   PropertiesService: { getUserProperties: () => ({ getProperty: k => store[k] ?? null, setProperty: (k, v) => { store[k] = v } }) },
   ScriptApp: { getIdentityToken: () => 'x' },
@@ -24,7 +25,7 @@ const g = vm.createContext({
     return { getResponseCode: () => +out.slice(i), getContentText: () => out.slice(0, i) }
   } },
 })
-vm.runInContext(readFileSync(new URL('Code.gs', import.meta.url), 'utf8') + ';globalThis.LCVPS = LCVPS', g)
+vm.runInContext(readFileSync(new URL('Code.gs', import.meta.url), 'utf8').replace(/PROJECT = '[^']*'/, "PROJECT = 'demo-lb'") + ';globalThis.LCVPS = LCVPS', g)
 let n = 0
 const apply = async a => assert.ok((await fetch(`${host}/applications?documentId=mail${String(++n).padStart(28, '0')}`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
   body: JSON.stringify({ fields: Object.fromEntries(Object.entries({ first_choice: 'Marketing', role: 'Art Director', name: 'Nethmi Perera', ...a }).map(([k, v]) => [k, { stringValue: v }])) }) })).ok)
@@ -38,8 +39,11 @@ assert.ok(sent.every(m => m.name === 'Dulain Jayasumana' && m.subject === 'We re
 assert.ok(sent.some(m => m.text.startsWith('Hi bevilcom,')) && !sent.some(m => m.htmlBody.includes('evil.com')), 'names cannot carry code or links')
 assert.deepEqual(run(), []); assert.ok(!calls.includes('runQuery'), 'nothing new, so nothing is loaded')
 await apply({ email: 'one@example.com', role: 'Content Lead' }); for (let i = 0; i < 6; i++) await apply({ email: `same${i}@example.com` })
+const marks = async () => (await (await fetch(host + '/emails?pageSize=99', { headers: { Authorization: 'Bearer owner' } })).json()).documents.length
 quota = 3; assert.equal(run().length, 3, 'stops at the daily limit')
 quota = 100; assert.equal(run().length, 4, 'and sends the rest later'); assert.deepEqual(run(), [])
+assert.equal(await marks(), 10, 'the dashboard knows who has the email')
+store.checked = ''; for (const k of Object.keys(store)) delete store[k]; assert.deepEqual(run(), [], 'whoever is marked, also by the button, is left alone')
 if (access[dbUser] !== 'all') { store.checked = ''; dbUser = 'x' + dbUser; assert.throws(run, /PERMISSION|Missing/i, 'the rules decide') }
 user = 'stranger@aiesec.net'; assert.deepEqual(run(), [])
 if (process.env.SAMPLE) for (const f of Object.values(g.LCVPS)) writeFileSync(`${process.env.SAMPLE}/mail-${f.id}.html`, g.letter('Nethmi Perera', f, f.roles[0]).html)

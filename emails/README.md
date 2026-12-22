@@ -13,4 +13,13 @@
 
 Open the link with the AIESEC account, allow access, press **Send me a sample**, then **Turn on**.
 
-Only people with edit access to the script can change what it sends, so do not share the project itself, only the link. If the LCVPs, roles or dates in `public/config.js` change, change them in `Code.gs` too and paste it again.
+## Sending by hand, from /admin
+
+Each application has a **Send the email** button for the LCVP of that function, signed in with their AIESEC account. The list shows who has been emailed, by the button or by the script, and the script skips anyone already emailed. This needs two things, once:
+
+1. Publish the newest database rules (the `emails` part).
+2. Google Cloud console, project `aiesecinusj-summerlb2728`: enable the **Gmail API**. Under **Google Auth Platform > Data access**, add the scope `https://www.googleapis.com/auth/gmail.send`.
+
+Google may show an "unverified app" warning or refuse. The page then offers the same words in a Gmail draft to send by hand, without the picture.
+
+Only people with edit access to the script can change what it sends, so do not share the project itself, only the link. If the LCVPs, roles or dates in `public/config.js` change, change them in `Code.gs` too and paste it again. The words of the email are in `public/email/letter.js`; `Code.gs` holds a copy.
