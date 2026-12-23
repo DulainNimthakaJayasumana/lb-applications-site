@@ -36,6 +36,10 @@ The real emails are left out of `firestore.rules` because this repository is pub
 
 See [emails/README.md](emails/README.md).
 
+## Applicants' photos
+
+Saved in Google Drive as "Name - Role, Function.jpg". See [photos/README.md](photos/README.md).
+
 ## Add a booklet
 
 A landscape 16:9 PDF whose first page is the cover. Needs Python with PyMuPDF and Pillow.

@@ -150,6 +150,11 @@
   .opt:hover { border-color: var(--ink) }
   .opt[aria-pressed=true] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue) }
   .err { color: #c5221f; margin-top: 14px; min-height: 1.5em }
+  .photo { position: relative; display: grid; justify-items: center; gap: 14px; margin-top: 28px; padding: 28px 16px; border: 1px dashed #86868b; border-radius: 14px; background: #fff; color: var(--blue); cursor: pointer }
+  .photo:hover { border-color: var(--blue) }
+  .photo:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgb(0 107 224 / .25) }
+  .photo img { max-height: 220px; max-width: 100%; border-radius: 12px }
+  #q .photo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer }
   .go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px }
   .hint + .go { margin-top: 26px }
   .go .btn:not(.main) { background: none; color: var(--blue); border-color: transparent }
@@ -158,6 +163,7 @@
   .review li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; border-bottom: var(--hair); padding: 12px 0 }
   .review b { font-weight: 400; font-size: 14px; color: var(--soft) }
   .review p { grid-column: 1; white-space: pre-wrap; overflow-wrap: anywhere }
+  .review img { grid-column: 1; width: 96px; height: 96px; object-fit: cover; border-radius: 12px; margin-top: 6px }
   .review button { grid-column: 2; grid-row: 1 / 3; align-self: center; min-width: 52px; min-height: 44px; color: var(--blue) }
   .agree { display: flex; gap: 12px; align-items: flex-start; cursor: pointer }
   .agree input { width: 22px; height: 22px; flex: none; accent-color: var(--blue); margin: 1px 0 }

@@ -4,7 +4,11 @@ window.SITE = {
   // From the Firebase console, under Project settings > Your apps (see README.md).
   firebase: { projectId: 'aiesecinusj-summerlb2728', apiKey: 'AIzaSyC--3ilgMFEejrHv8TSldfEOc5K1hRrphU' },
 
-  // From the booklet. `closes` drives the "days left" line and is the end of that day in Sri Lanka. Change it in firestore.rules too.
+  // The web address of photos/Code.gs, which saves applicants' photos in Google Drive (see photos/README.md).
+  // While this is empty, the form does not ask for a photo.
+  photoUpload: 'https://script.google.com/macros/s/AKfycby-tFKU1v3WzEX3-tQLSv_J5XnP-q8jA-lNZvIM_qBsV1eT9ds-FODqz4YdQjxuZ18CyQ/exec',
+
+  // From the booklet. `closes` drives the "days left" line and is the end of that day in Sri Lanka. Change it in firestore.rules and photos/Code.gs too.
   closes: '2027-01-01',
   timeline: [
     { date: '23rd Dec', what: 'Applications open', more: 'Pick a function, read its booklet and fill in the form.' },
@@ -87,7 +91,8 @@ window.SITE = {
   ],
 
   // The application form, one question per screen. {name} and {fn} are filled in from earlier answers.
-  // type: 'function' | 'role' | 'choice' | 'text' | 'email' | 'tel' | 'url' | 'long'.
+  // type: 'function' | 'role' | 'choice' | 'text' | 'email' | 'tel' | 'url' | 'long' | 'photo'.
+  // A 'photo' goes to Google Drive, not to the database, so it is not in firestore.rules.
   // 'role' offers the chosen function's roles, or a text box when that function lists none.
   // After applications start arriving, do not rename an id. The ids are also listed in firestore.rules.
   questions: [
@@ -103,6 +108,7 @@ window.SITE = {
     { id: 'experience', type: 'long', label: 'What have you done that prepares you for this?', hint: 'AIESEC, university, school or work all count.', required: true },
     { id: 'idea', type: 'long', label: 'What is one thing you would change or start in {fn}?', required: true },
     { id: 'hours', type: 'choice', label: 'How many hours a week can you give?', required: true, options: ['Under 5', '5 to 10', '10 to 15', 'More than 15'] },
+    { id: 'photo', type: 'photo', label: 'Add a photo of yourself', hint: 'A clear, recent photo of your face. JPG or PNG.', required: true },
     { id: 'cv', type: 'url', label: 'Do you have a CV to share?', hint: 'Paste a Google Drive link and set it so anyone with the link can view.', place: 'https://' }
   ]
 };

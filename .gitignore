@@ -5,6 +5,8 @@ dist/
 .env*
 # the rules with the team's real emails, to paste into the Firebase console
 firestore.private.rules
+# the photo script with the real Drive folder, to paste into Apps Script
+photos/Code.private.gs
 # earlier designs, kept only on Dulain's computer
 staircase-v1/
 round-table-v2/

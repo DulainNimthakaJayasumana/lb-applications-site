@@ -2,11 +2,33 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { daysLeft, FNS, SITE, type Question } from './site'
 
-const QS = SITE.questions, KEY = 'usj-lb-2728'
+// The photo is only asked for once there is somewhere to send it.
+const QS = SITE.questions.filter(q => q.type !== 'photo' || SITE.photoUpload), KEY = 'usj-lb-2728', PHOTO = KEY + '-photo'
 type Draft = { id: string; at: number; a: Record<string, string> }
 const fresh = (): Draft => ({ id: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''), at: 0, a: {} })
 const load = (): Draft => { try { const d = JSON.parse(localStorage.getItem(KEY)!); if (d?.id && d.a) return d } catch { /* private mode or damaged */ } return fresh() }
 const save = (d: Draft) => { try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* private mode */ } }
+
+// The photo is stored apart from the answers, so a full device can never stop the answers from being saved.
+const loadPhoto = () => { try { return localStorage.getItem(PHOTO) || '' } catch { return '' } }
+const savePhoto = (p: string) => { try { localStorage.removeItem(PHOTO); if (p) localStorage.setItem(PHOTO, p) } catch { /* full or private mode: kept until the form closes */ } }
+
+/** A photo from the device as a JPEG of at most 1600 pixels, so it uploads quickly on mobile data. */
+async function shrink(file: File) {
+  const img = new Image(), url = URL.createObjectURL(file)
+  try {
+    img.src = url
+    await img.decode()
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
+    const g = c.getContext('2d')!
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height) // behind see-through PNGs
+    g.drawImage(img, 0, 0, c.width, c.height)
+    const jpeg = c.toDataURL('image/jpeg', 0.88)
+    if (!jpeg.startsWith('data:image/jpeg')) throw Error('no JPEG')
+    return jpeg
+  } finally { URL.revokeObjectURL(url) }
+}
 
 /** Puts a function into the draft, dropping answers that only made sense for another one. */
 const choose = (a: Draft['a'], fn: string): Draft['a'] => a.first_choice === fn ? a : { ...a, first_choice: fn, role: '' }
@@ -22,6 +44,8 @@ const hasKeyboard = matchMedia('(hover:hover) and (pointer:fine)').matches
 
 export default function ApplyForm({ onClose }: { onClose: () => void }) {
   const [draft, setDraft] = useState(load)
+  const [photo, setPhoto] = useState(loadPhoto)
+  const [reading, setReading] = useState(false)
   const [error, setError] = useState('')
   const [back, setBack] = useState(false)
   const [sending, setSending] = useState(false)
@@ -39,6 +63,7 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
 
   /** The problem with an answer in words, or '' when it is fine. */
   function problem(q: Question) {
+    if (q.type === 'photo') return photo || !q.required ? '' : 'Please add your photo.'
     const v = (a[q.id] || '').trim()
     if (!v) return !q.required ? '' : optionsOf(q).length ? 'Please choose one.' : 'Please fill this in.'
     if (q.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That email address looks incomplete.'
@@ -50,7 +75,15 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
   /** A new application, with its own id, that keeps the answers about the person and asks the rest again. */
   function another() {
     update({ ...fresh(), a: Object.fromEntries(['name', 'email', 'phone', 'faculty', 'year', 'current_role', 'cv'].map(k => [k, a[k] || ''])) })
+    savePhoto(photo)
     setSent(false)
+  }
+  async function addPhoto(file?: File) {
+    if (!file) return
+    setReading(true); setError('')
+    try { const p = await shrink(file); savePhoto(p); setPhoto(p) }
+    catch (e) { console.error(e); setError('We could not open that photo. Please try a JPG or PNG.') }
+    finally { setReading(false) }
   }
   const update = (d: Draft) => { save(d); setDraft(d) }
   function goTo(to: number) { clearTimeout(timer.current); setError(''); setBack(to < at); update({ ...draft, at: to }) }
@@ -61,6 +94,19 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
     update(d); setError(''); setBack(false)
     clearTimeout(timer.current)
     if (!off) timer.current = window.setTimeout(() => update({ ...d, at: at + 1 }), 320)
+  }
+
+  /** Sends the photo to photos/Code.gs. Plain text, because Apps Script cannot answer the check browsers make before sending JSON. */
+  async function sendPhoto() {
+    try {
+      const r = await fetch(SITE.photoUpload!, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: AbortSignal.timeout(90_000),
+        body: JSON.stringify({ id: draft.id, name: a.name, fn: fnOf(a.first_choice)?.name, role: a.role, photo: photo.split(',')[1] }),
+      })
+      const { ok, error } = await r.json()
+      if (!ok) throw Error(error)
+      return true
+    } catch (e) { console.error(e); return false }
   }
 
   async function send() {
@@ -77,13 +123,15 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
       if (el.website.value) throw Error('hidden field filled in') // people cannot see it, so this is a bot
       // One plain request to Firestore, so the page does not have to load Firebase's own library.
       const db = `projects/${projectId}/databases/(default)/documents`
-      const fields = Object.fromEntries(QS.map(q => [q.id, { stringValue: shown(q).trim() }]))
+      const fields = Object.fromEntries(QS.filter(q => q.type !== 'photo').map(q => [q.id, { stringValue: shown(q).trim() }]))
       const r = await fetch(`https://firestore.googleapis.com/v1/${db}:commit?key=${apiKey}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ writes: [{ update: { name: `${db}/applications/${draft.id}`, fields }, updateTransforms: [{ fieldPath: 'sent_at', setToServerValue: 'REQUEST_TIME' }] }] }),
       })
       if (!r.ok) throw Error(`${r.status} ${await r.text()}`)
-      try { localStorage.removeItem(KEY) } catch { /* private mode */ }
+      // After the application, so a problem with Drive can never lose an application. Sending again replaces both.
+      if (SITE.photoUpload && photo && !await sendPhoto()) return setError('Your application is saved, but your photo did not upload. Please check your connection and try again.')
+      try { localStorage.removeItem(KEY); localStorage.removeItem(PHOTO) } catch { /* private mode */ }
       setSent(true)
     } catch (e) {
       console.error(e)
@@ -112,7 +160,7 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
   </>
   else if (!q) body = <>
     <h2 tabIndex={-1}>Check your answers</h2>
-    <ul className="review">{QS.map((q, k) => <li key={q.id}><b>{words(q.label)}</b><p>{shown(q) || 'No answer'}</p>
+    <ul className="review">{QS.map((q, k) => <li key={q.id}><b>{words(q.label)}</b>{q.type === 'photo' && photo ? <img src={photo} alt="Your photo" /> : <p>{shown(q) || 'No answer'}</p>}
       <button type="button" disabled={sending} aria-label={`Edit: ${words(q.label)}`} onClick={() => goTo(k)}>Edit</button></li>)}</ul>
     <label className="agree"><input type="checkbox" id="agree" name="agree" /> AIESEC in USJ can use these answers and contact me about my application.</label>
     <label className="trap" aria-hidden="true">Website<input id="website" name="website" tabIndex={-1} autoComplete="off" /></label>
@@ -134,12 +182,18 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
         {opts.map(([id, t]) => <button key={id} type="button" className="opt" data-v={id} aria-pressed={id === v} onClick={() => pick(q, id)}>
           <span>{t}</span></button>)}
       </div>
+        : q.type === 'photo' ? <label className="photo">
+          {photo && <img src={photo} alt="Your photo" />}
+          <span>{reading ? 'Opening your photo…' : photo ? 'Choose a different photo' : 'Choose a photo'}</span>
+          <input data-field type="file" id={'f-' + q.id} accept="image/*" disabled={reading} aria-describedby="err"
+            onChange={e => { addPhoto(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
         : q.type === 'long' ? <textarea {...field} maxLength={3000} />
         : <input {...field} type={q.type === 'role' ? 'text' : q.type} maxLength={300} />}
       <p className="err" id="err" role="alert">{error}</p>
-      <div className="go"><button className="btn main">{q.required || v ? 'Next' : 'Skip'}</button>
+      <div className="go"><button className="btn main" disabled={reading}>{q.required || v ? 'Next' : 'Skip'}</button>
         {at > 0 && <button className="btn" type="button" onClick={() => goTo(at - 1)}>Back</button>}
-        {hasKeyboard && !opts.length && <small>{q.type === 'long' ? 'or press Ctrl + Enter' : 'or press Enter'}</small>}</div>
+        {hasKeyboard && !opts.length && q.type !== 'photo' && <small>{q.type === 'long' ? 'or press Ctrl + Enter' : 'or press Enter'}</small>}</div>
     </>
   }
 
