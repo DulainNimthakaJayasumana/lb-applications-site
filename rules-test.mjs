@@ -14,7 +14,9 @@ const without = k => { const a = { ...good }; delete a[k]; return a }
 const id = newId()
 assert.equal(await send(id, good), 200, 'a complete application is saved')
 assert.equal(await send(id, { ...good, name: 'y' }), 200, 'sending again replaces it')
+assert.equal(await send(newId(), { ...good, front_office: 'iGT', back_office: 'MKT, BD' }), 200, 'the Back Office questions are saved')
 for (const [why, ...args] of [
+  ['too long an office', newId(), { ...good, back_office: 'x'.repeat(3001) }],
   ['missing answer', newId(), without('why')], ['empty answer', newId(), { ...good, name: '' }], ['bad email', newId(), { ...good, email: 'nope' }],
   ['unknown field', newId(), { ...good, admin: 'x' }], ['too long', newId(), { ...good, why: 'x'.repeat(3001) }],
   ['wrong type', newId(), { ...good, cv: { integerValue: '1' } }], ['no server time', newId(), good, false], ['guessable id', 'abc', good],

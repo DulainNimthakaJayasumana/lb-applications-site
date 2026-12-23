@@ -91,13 +91,16 @@ window.SITE = {
   ],
 
   // The application form, one question per screen. {name} and {fn} are filled in from earlier answers.
-  // type: 'function' | 'role' | 'choice' | 'text' | 'email' | 'tel' | 'url' | 'long' | 'photo'.
+  // only: 'bo' asks a question only when the chosen function is Back Office ('fo' for Front Office).
+  // type: 'function' | 'role' | 'choice' | 'multi' (a choice with several answers) | 'text' | 'email' | 'tel' | 'url' | 'long' | 'photo'.
   // A 'photo' goes to Google Drive, not to the database, so it is not in firestore.rules.
   // 'role' offers the chosen function's roles, or a text box when that function lists none.
   // After applications start arriving, do not rename an id. The ids are also listed in firestore.rules.
   questions: [
     { id: 'first_choice', type: 'function', label: 'Which function do you want to join?', hint: 'To apply for more than one, send a separate application for each.', required: true },
     { id: 'role', type: 'role', label: 'Which role in {fn}?', hint: 'The booklet describes each role.', required: true },
+    { id: 'front_office', type: 'choice', only: 'bo', label: 'What is your current front office?', required: true, options: ['iGT', 'iGV', 'oGT', 'oGV'] },
+    { id: 'back_office', type: 'multi', only: 'bo', label: 'What are your current back offices?', hint: 'Choose all that apply.', required: true, options: ['MKT', 'BD', 'PR', 'TM', 'ED', 'FnL'] },
     { id: 'name', type: 'text', label: 'What is your full name?', required: true, auto: 'name' },
     { id: 'email', type: 'email', label: 'Hi {name}, what is your email address?', required: true, auto: 'email', place: 'name@example.com' },
     { id: 'phone', type: 'tel', label: 'What is your WhatsApp number?', required: true, auto: 'tel', place: '07X XXX XXXX' },

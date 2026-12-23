@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { daysLeft, FNS, SITE, type Question } from './site'
 
 // The photo is only asked for once there is somewhere to send it.
-const QS = SITE.questions.filter(q => q.type !== 'photo' || SITE.photoUpload), KEY = 'usj-lb-2728', PHOTO = KEY + '-photo'
+const ALL = SITE.questions.filter(q => q.type !== 'photo' || SITE.photoUpload), KEY = 'usj-lb-2728', PHOTO = KEY + '-photo'
 type Draft = { id: string; at: number; a: Record<string, string> }
 const fresh = (): Draft => ({ id: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''), at: 0, a: {} })
 const load = (): Draft => { try { const d = JSON.parse(localStorage.getItem(KEY)!); if (d?.id && d.a) return d } catch { /* private mode or damaged */ } return fresh() }
@@ -40,6 +40,8 @@ export function startWith(fn: string) {
 }
 
 const fnOf = (id?: string) => FNS.find(f => f.id === id)
+/** The questions for this applicant: some are only for one office. */
+const questionsFor = (a: Draft['a']) => ALL.filter(q => !q.only || q.only === fnOf(a.first_choice)?.office)
 const hasKeyboard = matchMedia('(hover:hover) and (pointer:fine)').matches
 
 export default function ApplyForm({ onClose }: { onClose: () => void }) {
@@ -52,7 +54,7 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
   const [sent, setSent] = useState(false)
   const dlg = useRef<HTMLDialogElement>(null), form = useRef<HTMLFormElement>(null), timer = useRef(0)
   const busy = useRef(false) // state updates too late to stop a double click
-  const { a } = draft, n = QS.length, at = Math.min(Math.max(0, draft.at | 0), n), q = QS[at] as Question | undefined
+  const { a } = draft, QS = questionsFor(a), n = QS.length, at = Math.min(Math.max(0, draft.at | 0), n), q = QS[at] as Question | undefined
 
   const words = (s = '') => s.replace('{name}', () => (a.name || '').trim().split(/\s+/)[0] || 'there').replace('{fn}', () => fnOf(a.first_choice)?.name || 'this function')
   const optionsOf = (q: Question): [string, string][] =>
@@ -61,11 +63,13 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
     : (q.options || []).map(o => [o, o])
   const shown = (q: Question) => q.type === 'function' ? fnOf(a[q.id])?.name || '' : a[q.id] || ''
 
+  const picked = (q: Question) => q.type === 'multi' ? (a[q.id] || '').split(', ') : [a[q.id] || '']
+
   /** The problem with an answer in words, or '' when it is fine. */
   function problem(q: Question) {
     if (q.type === 'photo') return photo || !q.required ? '' : 'Please add your photo.'
     const v = (a[q.id] || '').trim()
-    if (!v) return !q.required ? '' : optionsOf(q).length ? 'Please choose one.' : 'Please fill this in.'
+    if (!v) return !q.required ? '' : optionsOf(q).length ? q.type === 'multi' ? 'Please choose at least one.' : 'Please choose one.' : 'Please fill this in.'
     if (q.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That email address looks incomplete.'
     if (q.type === 'tel' && !/^\+?\d{9,15}$/.test(v.replace(/[\s()-]/g, ''))) return 'Please enter the full phone number.'
     if (q.type === 'url' && !/^https?:\/\/[^\s.]+\.\S+$/i.test(v)) return 'Please paste the full link, starting with https://'
@@ -74,7 +78,7 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
 
   /** A new application, with its own id, that keeps the answers about the person and asks the rest again. */
   function another() {
-    update({ ...fresh(), a: Object.fromEntries(['name', 'email', 'phone', 'faculty', 'year', 'current_role', 'cv'].map(k => [k, a[k] || ''])) })
+    update({ ...fresh(), a: Object.fromEntries(['name', 'email', 'phone', 'faculty', 'year', 'current_role', 'front_office', 'back_office', 'cv'].map(k => [k, a[k] || ''])) })
     savePhoto(photo)
     setSent(false)
   }
@@ -89,6 +93,11 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
   function goTo(to: number) { clearTimeout(timer.current); setError(''); setBack(to < at); update({ ...draft, at: to }) }
   function next() { const m = problem(q!); if (m) setError(m); else goTo(at + 1) }
   function pick(q: Question, v: string) {
+    if (q.type === 'multi') { // stays on the question, because more than one can be chosen
+      const on = picked(q)
+      update({ ...draft, a: { ...a, [q.id]: q.options!.filter(o => o === v ? !on.includes(o) : on.includes(o)).join(', ') } })
+      return setError('')
+    }
     const off = !q.required && a[q.id] === v // a second click on an optional choice clears it
     const d = { ...draft, a: q.id === 'first_choice' ? choose(a, v) : { ...a, [q.id]: off ? '' : v } }
     update(d); setError(''); setBack(false)
@@ -179,7 +188,7 @@ export default function ApplyForm({ onClose }: { onClose: () => void }) {
       <h2 id="ql" tabIndex={-1}>{words(q.label)}</h2>
       {hint && <p className="hint">{hint}</p>}
       {opts.length ? <div className={'opts' + (opts.length > 6 ? ' many' : '')} role="group" aria-labelledby="ql">
-        {opts.map(([id, t]) => <button key={id} type="button" className="opt" data-v={id} aria-pressed={id === v} onClick={() => pick(q, id)}>
+        {opts.map(([id, t]) => <button key={id} type="button" className="opt" data-v={id} aria-pressed={picked(q).includes(id)} onClick={() => pick(q, id)}>
           <span>{t}</span></button>)}
       </div>
         : q.type === 'photo' ? <label className="photo">

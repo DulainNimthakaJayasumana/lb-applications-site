@@ -331,7 +331,7 @@ function open(a) {
     el('div', { className: 'top' }, el('h2', { id: 'oneh', textContent: a.name }), el('button', { className: 'x', type: 'button', textContent: '×', ariaLabel: 'Close', onclick: () => $('one').close() })),
     el('p', { className: 'note', textContent: `${a.first_choice}, ${a.role}. Sent ${when(a.sent_at)}.` }),
     el('div', { className: 'mail' }, ...mailBox(a)),
-    el('dl', {}, ...asked().flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])),
+    el('dl', {}, ...asked().filter(q => !q.only || a[q.id]).flatMap(q => [el('dt', { textContent: title(q, a) }), el('dd', {}, answer(q, a[q.id]))])),
     ...(canDelete ? [el('button', { className: 'btn delete', type: 'button', textContent: 'Delete this application', onclick: e => remove(a, e.target) }), el('p', { id: 'gone', className: 'note', role: 'alert' })] : []))
   $('one').showModal()
   $('one').scrollTop = 0

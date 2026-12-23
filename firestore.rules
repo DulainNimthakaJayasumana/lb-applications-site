@@ -15,7 +15,7 @@ service cloud.firestore {
 
     match /applications/{id} {
       function required() { return ['first_choice', 'role', 'name', 'email', 'phone', 'faculty', 'year', 'current_role', 'why', 'experience', 'idea', 'hours']; }
-      function optional() { return ['cv']; }
+      function optional() { return ['cv', 'front_office', 'back_office']; }
       function filled(d, k) { return d[k] is string && d[k].size() > 0 && d[k].size() <= 3000; }
       function maybe(d, k) { return !(k in d) || (d[k] is string && d[k].size() <= 3000); }
       function valid(d) {
@@ -24,6 +24,7 @@ service cloud.firestore {
           && filled(d, 'current_role') && filled(d, 'why') && filled(d, 'experience') && filled(d, 'idea') && filled(d, 'hours')
           && filled(d, 'email') && d.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
           && maybe(d, 'cv')
+          && maybe(d, 'front_office') && maybe(d, 'back_office') // the form requires these for Back Office only
           && d.sent_at == request.time;
       }
       // Midnight in Sri Lanka at the end of 1 January 2027.

@@ -4,7 +4,7 @@ const win = {}; vm.runInNewContext(fs.readFileSync(__dirname + '/public/config.j
 const { closes } = win.SITE, questions = win.SITE.questions.filter(q => q.type !== 'photo'), // photos go to Drive, not the database
   rules = fs.readFileSync(__dirname + '/firestore.rules', 'utf8');
 const list = name => JSON.parse(rules.match(new RegExp(`function ${name}\\(\\) \\{ return (\\[.*?\\]);`))[1].replace(/'/g, '"'));
-const ids = need => [...questions.filter(q => !!q.required === need).map(q => q.id)].sort();
+const ids = need => [...questions.filter(q => !!(q.required && !q.only) === need).map(q => q.id)].sort();
 assert.deepEqual(list('required').sort(), ids(true), 'required questions');
 assert.deepEqual(list('optional').sort(), ids(false), 'optional questions');
 for (const q of ids(true)) assert.ok(rules.includes(`filled(d, '${q}')`), q);
